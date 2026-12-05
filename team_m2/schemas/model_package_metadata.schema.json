@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SurgiTwin patient_model metadata.json",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "is_synthetic",
+    "patient_id",
+    "study_id",
+    "coordinate_system",
+    "source_ct",
+    "structures",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "is_synthetic": {
+      "type": "boolean"
+    },
+    "data_warning": {
+      "type": "string"
+    },
+    "patient_id": {
+      "type": "string"
+    },
+    "study_id": {
+      "type": "string"
+    },
+    "created_utc": {
+      "type": "string"
+    },
+    "produced_by": {
+      "type": "string"
+    },
+    "source_ct": {
+      "type": "object",
+      "required": [
+        "volume_file",
+        "voxel_spacing_mm",
+        "shape_voxels"
+      ],
+      "properties": {
+        "volume_file": {
+          "type": "string"
+        },
+        "voxel_spacing_mm": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "shape_voxels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "contrast_phase": {
+          "type": "string"
+        }
+      }
+    },
+    "coordinate_system": {
+      "type": "object",
+      "required": [
+        "source",
+        "glb_axes",
+        "unity_axes_after_gltfast",
+        "units",
+        "glb_vertex_formula",
+        "model_centroid_m"
+      ],
+      "properties": {
+        "source": {
+          "const": "NIfTI RAS+ mm"
+        },
+        "glb_axes": {
+          "type": "string"
+        },
+        "unity_axes_after_gltfast": {
+          "type": "string"
+        },
+        "units": {
+          "const": "metres"
+        },
+        "glb_vertex_formula": {
+          "type": "string"
+        },
+        "model_centroid_m": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    },
+    "structures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "file",
+          "provenance",
+          "validated",
+          "measurements",
+          "mesh_stats"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "kidney",
+              "stone",
+              "ureter",
+              "renal_pelvis",
+              "calyx",
+              "other"
+            ]
+          },
+          "side": {
+            "enum": [
+              "left",
+              "right",
+              "unknown",
+              null
+            ]
+          },
+          "file": {
+            "type": "string",
+            "pattern": "\\.glb$"
+          },
+          "provenance": {
+            "enum": [
+              "synthetic_ground_truth",
+              "ai_generated",
+              "manually_corrected",
+              "threshold_derived",
+              "generic_supplement",
+              "not_visible_in_scan"
+            ],
+            "description": "How the structure was obtained. generic_supplement must NEVER be presented as patient-specific."
+          },
+          "patient_specific": {
+            "type": "boolean"
+          },
+          "validated": {
+            "type": "boolean",
+            "description": "True only if a reference annotation exists and metrics are filled in."
+          },
+          "segmentation": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "tool_version": {
+                "type": "string"
+              },
+              "parameters": {
+                "type": "object"
+              }
+            }
+          },
+          "measurements": {
+            "type": "object",
+            "required": [
+              "volume_mm3",
+              "centroid_mm",
+              "bbox_min_mm",
+              "bbox_max_mm"
+            ],
+            "properties": {
+              "volume_mm3": {
+                "type": "number"
+              },
+              "centroid_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "bbox_min_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "bbox_max_mm": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "max_diameter_mm": {
+                "type": "number"
+              },
+              "mean_hu": {
+                "type": "number"
+              },
+              "max_hu": {
+                "type": "number"
+              },
+              "parent_kidney": {
+                "type": "string"
+              }
+            }
+          },
+          "mesh_stats": {
+            "type": "object",
+            "required": [
+              "vertices",
+              "faces",
+              "watertight"
+            ],
+            "properties": {
+              "vertices": {
+                "type": "integer"
+              },
+              "faces": {
+                "type": "integer"
+              },
+              "watertight": {
+                "type": "boolean"
+              },
+              "mesh_volume_mm3": {
+                "type": "number"
+              },
+              "smoothing": {
+                "type": "string"
+              },
+              "decimation_ratio": {
+                "type": "number"
+              }
+            }
+          },
+          "validation": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Metrics vs a reference annotation. null when no reference exists. Do NOT report as clinical accuracy.",
+            "properties": {
+              "reference": {
+                "type": "string"
+              },
+              "dice": {
+                "type": "number"
+              },
+              "iou": {
+                "type": "number"
+              },
+              "sensitivity": {
+                "type": "number"
+              },
+              "precision": {
+                "type": "number"
+              },
+              "mean_surface_distance_mm": {
+                "type": "number"
+              },
+              "hausdorff_95_mm": {
+                "type": "number"
+              },
+              "hausdorff_max_mm": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "not_available": {
+      "type": "array",
+      "description": "Structures looked for but not usable (e.g. ureter not visible).",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "reason"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "centerlines_file": {
+      "type": "string"
+    },
+    "centerline_warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "ct": "example_ct_sm.nii.gz",
+  "structures": {
+    "kidney_left": {
+      "voxels": 3601,
+      "volume_ml": 97.23,
+      "centroid_mm": [
+        -76.43,
+        121.8,
+        122.45
+      ],
+      "components": 1,
+      "largest_component_fraction": 1.0,
+      "touches_volume_edge_axes": [
+        2
+      ]
+    },
+    "kidney_right": {
+      "voxels": 3843,
+      "volume_ml": 103.76,
+      "centroid_mm": [
+        64.63,
+        125.49,
+        118.09
+      ],
+      "components": 3,
+      "largest_component_fraction": 0.99,
+      "touches_volume_edge_axes": [
+        2
+      ]
+    }
+  },
+  "problems": [],
+  "warnings": [
+    "kidney_left: mask touches the volume edge on axes [2]: kidney is probably cut off by the field of view",
+    "kidney_right: mask touches the volume edge on axes [2]: kidney is probably cut off by the field of view"
+  ],
+  "ok": true
+}

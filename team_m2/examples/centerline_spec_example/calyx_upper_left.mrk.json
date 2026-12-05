@@ -1,0 +1,201 @@
+{
+ "@schema": "https://raw.githubusercontent.com/slicer/slicer/master/Modules/Loadable/Markups/Resources/Schema/markups-schema-v1.0.0.json#",
+ "markups": [
+  {
+   "type": "Curve",
+   "coordinateSystem": "LPS",
+   "coordinateUnits": "mm",
+   "locked": false,
+   "fixedNumberOfControlPoints": false,
+   "labelFormat": "%N-%d",
+   "controlPoints": [
+    {
+     "id": "1",
+     "label": "calyx_upper_left-1",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      46.119,
+      30.006,
+      -5.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "2",
+     "label": "calyx_upper_left-2",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      49.105000000000004,
+      30.006,
+      -0.919
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "3",
+     "label": "calyx_upper_left-3",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      52.089999999999996,
+      30.006,
+      3.161
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "4",
+     "label": "calyx_upper_left-4",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      55.673,
+      30.006,
+      8.058
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "5",
+     "label": "calyx_upper_left-5",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      58.659,
+      30.006,
+      12.139
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "6",
+     "label": "calyx_upper_left-6",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      61.644999999999996,
+      30.006,
+      16.219
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "7",
+     "label": "calyx_upper_left-7",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      64.63099999999999,
+      30.006,
+      20.299999999999997
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    }
+   ],
+   "measurements": [],
+   "display": {
+    "visibility": true
+   }
+  }
+ ]
+}

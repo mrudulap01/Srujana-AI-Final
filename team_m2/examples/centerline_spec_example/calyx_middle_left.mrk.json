@@ -1,0 +1,71 @@
+{
+ "@schema": "https://raw.githubusercontent.com/slicer/slicer/master/Modules/Loadable/Markups/Resources/Schema/markups-schema-v1.0.0.json#",
+ "markups": [
+  {
+   "type": "Curve",
+   "coordinateSystem": "LPS",
+   "coordinateUnits": "mm",
+   "locked": false,
+   "fixedNumberOfControlPoints": false,
+   "labelFormat": "%N-%d",
+   "controlPoints": [
+    {
+     "id": "1",
+     "label": "calyx_middle_left-1",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      46.119,
+      30.006,
+      -5.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "2",
+     "label": "calyx_middle_left-2",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      51.998000000000005,
+      30.0,
+      -1.9989999999999999
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    }
+   ],
+   "measurements": [],
+   "display": {
+    "visibility": true
+   }
+  }
+ ]
+}

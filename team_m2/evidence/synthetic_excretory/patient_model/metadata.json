@@ -1,0 +1,526 @@
+{
+  "schema_version": "1.0",
+  "is_synthetic": true,
+  "patient_id": "ST-TEST-SYN",
+  "study_id": "STUDY-SYN-EXCR",
+  "created_utc": "2026-12-04T05:18:44+00:00",
+  "produced_by": "surgitwin_recon.pipeline (Member 2)",
+  "source_ct": {
+    "volume_file": "ct_volume.nii.gz",
+    "voxel_spacing_mm": [
+      1.5,
+      1.5,
+      2.0
+    ],
+    "shape_voxels": [
+      160,
+      160,
+      120
+    ],
+    "contrast_phase": "excretory"
+  },
+  "coordinate_system": {
+    "source": "NIfTI RAS+ mm",
+    "glb_axes": "right-handed glTF: +X patient LEFT, +Y superior (up), +Z anterior (patient faces +Z)",
+    "unity_axes_after_gltfast": "left-handed Unity (glTFast >= 4.0, which inverts X on import): +X patient right, +Y superior (up), +Z anterior",
+    "units": "metres",
+    "glb_vertex_formula": "glb = (-x_R, z_S, y_A) * 0.001 ; unity = (x_R, z_S, y_A) * 0.001",
+    "importer_requirement": "Unity glTFast >= 4.0 (older versions invert Z instead and would rotate the model 180 deg about Y)",
+    "model_centroid_m": [
+      0.000751,
+      0.003883,
+      -0.03
+    ]
+  },
+  "structures": [
+    {
+      "id": "kidney_right",
+      "type": "kidney",
+      "side": "right",
+      "file": "kidney_right.glb",
+      "provenance": "synthetic_ground_truth",
+      "patient_specific": false,
+      "validated": false,
+      "segmentation": {
+        "method": "generator_ground_truth_standin",
+        "tool_version": "n/a"
+      },
+      "measurements": {
+        "volume_mm3": 91367.853,
+        "centroid_mm": [
+          55.012,
+          -29.994,
+          5.001
+        ],
+        "bbox_min_mm": [
+          32.935,
+          -48.119,
+          -49.929
+        ],
+        "bbox_max_mm": [
+          76.613,
+          -11.88,
+          59.933
+        ],
+        "max_diameter_mm": 109.862,
+        "centroid_unity_m": [
+          0.055012,
+          0.005001,
+          -0.029994
+        ],
+        "mask_volume_mm3": 91368.0,
+        "truncated_by_fov": false
+      },
+      "mesh_stats": {
+        "vertices": 10002,
+        "faces": 20000,
+        "watertight": true,
+        "winding_consistent": true,
+        "mesh_volume_mm3": 91367.853,
+        "inspection": {
+          "watertight": true,
+          "winding_consistent": true,
+          "positive_volume": true,
+          "boundary_edges": 0,
+          "boundary_edges_before_repair": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "euler_number": 2,
+          "connected_components": 1,
+          "edge_length_mm": {
+            "min": 0.191,
+            "mean": 1.244,
+            "max": 13.818
+          },
+          "triangle_quality": {
+            "min": 0.045,
+            "p5": 0.468,
+            "mean": 0.805
+          },
+          "surface_area_mm2": 11436.7,
+          "volume_mm3": 91367.85
+        },
+        "smoothing": "gaussian(sigma=1.0mm) + taubin",
+        "decimation_ratio": 0.611
+      },
+      "validation": null
+    },
+    {
+      "id": "kidney_left",
+      "type": "kidney",
+      "side": "left",
+      "file": "kidney_left.glb",
+      "provenance": "synthetic_ground_truth",
+      "patient_specific": false,
+      "validated": false,
+      "segmentation": {
+        "method": "generator_ground_truth_standin",
+        "tool_version": "n/a"
+      },
+      "measurements": {
+        "volume_mm3": 64390.847,
+        "centroid_mm": [
+          -55.013,
+          -30.007,
+          -5.0
+        ],
+        "bbox_min_mm": [
+          -75.112,
+          -46.626,
+          -52.167
+        ],
+        "bbox_max_mm": [
+          -35.751,
+          -13.387,
+          42.166
+        ],
+        "max_diameter_mm": 94.334,
+        "centroid_unity_m": [
+          -0.055013,
+          -0.005,
+          -0.030007
+        ],
+        "mask_volume_mm3": 64390.5,
+        "truncated_by_fov": false
+      },
+      "mesh_stats": {
+        "vertices": 10002,
+        "faces": 20000,
+        "watertight": true,
+        "winding_consistent": true,
+        "mesh_volume_mm3": 64390.847,
+        "inspection": {
+          "watertight": true,
+          "winding_consistent": true,
+          "positive_volume": true,
+          "boundary_edges": 0,
+          "boundary_edges_before_repair": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "euler_number": 2,
+          "connected_components": 1,
+          "edge_length_mm": {
+            "min": 0.307,
+            "mean": 1.078,
+            "max": 11.902
+          },
+          "triangle_quality": {
+            "min": 0.069,
+            "p5": 0.556,
+            "mean": 0.858
+          },
+          "surface_area_mm2": 9001.0,
+          "volume_mm3": 64390.85
+        },
+        "smoothing": "gaussian(sigma=1.0mm) + taubin",
+        "decimation_ratio": 0.7692
+      },
+      "validation": null
+    },
+    {
+      "id": "stone_001",
+      "type": "stone",
+      "side": "right",
+      "file": "stone_001.glb",
+      "provenance": "threshold_derived",
+      "patient_specific": false,
+      "validated": true,
+      "segmentation": {
+        "method": "HU threshold + connected components",
+        "parameters": {
+          "hu_threshold": 531.0,
+          "min_volume_mm3": 4.0,
+          "connectivity": 26
+        }
+      },
+      "measurements": {
+        "volume_mm3": 341.997,
+        "centroid_mm": [
+          60.0,
+          -27.75,
+          12.0
+        ],
+        "bbox_min_mm": [
+          55.366,
+          -31.629,
+          7.83
+        ],
+        "bbox_max_mm": [
+          64.634,
+          -23.871,
+          16.17
+        ],
+        "max_diameter_mm": 9.554,
+        "centroid_unity_m": [
+          0.06,
+          0.012,
+          -0.02775
+        ],
+        "mean_hu": 1100.6,
+        "max_hu": 1119.0,
+        "parent_kidney": "kidney_right",
+        "n_voxels": 76,
+        "detection_confidence": "low",
+        "mask_volume_mm3": 342.0,
+        "truncated_by_fov": false
+      },
+      "mesh_stats": {
+        "vertices": 1502,
+        "faces": 3000,
+        "watertight": true,
+        "winding_consistent": true,
+        "mesh_volume_mm3": 341.997,
+        "inspection": {
+          "watertight": true,
+          "winding_consistent": true,
+          "positive_volume": true,
+          "boundary_edges": 0,
+          "boundary_edges_before_repair": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "euler_number": 2,
+          "connected_components": 1,
+          "edge_length_mm": {
+            "min": 0.162,
+            "mean": 0.46,
+            "max": 2.262
+          },
+          "triangle_quality": {
+            "min": 0.098,
+            "p5": 0.44,
+            "mean": 0.852
+          },
+          "surface_area_mm2": 242.9,
+          "volume_mm3": 342.0
+        },
+        "smoothing": "gaussian(sigma=0.4mm) + taubin",
+        "decimation_ratio": 0.7049
+      },
+      "validation": {
+        "reference": "synthetic_ground_truth",
+        "dice": 1.0,
+        "iou": 1.0,
+        "sensitivity": 1.0,
+        "precision": 1.0,
+        "mean_surface_distance_mm": 0.0,
+        "hausdorff_95_mm": 0.0,
+        "hausdorff_max_mm": 0.0,
+        "note": "Code-correctness check on synthetic data only. Not clinical accuracy."
+      }
+    },
+    {
+      "id": "stone_002",
+      "type": "stone",
+      "side": "left",
+      "file": "stone_002.glb",
+      "provenance": "threshold_derived",
+      "patient_specific": false,
+      "validated": true,
+      "segmentation": {
+        "method": "HU threshold + connected components",
+        "parameters": {
+          "hu_threshold": 531.0,
+          "min_volume_mm3": 4.0,
+          "connectivity": 26
+        }
+      },
+      "measurements": {
+        "volume_mm3": 216.001,
+        "centroid_mm": [
+          -51.998,
+          -30.0,
+          -1.999
+        ],
+        "bbox_min_mm": [
+          -55.66,
+          -33.153,
+          -6.149
+        ],
+        "bbox_max_mm": [
+          -47.879,
+          -26.847,
+          2.149
+        ],
+        "max_diameter_mm": 8.51,
+        "centroid_unity_m": [
+          -0.051998,
+          -0.001999,
+          -0.03
+        ],
+        "mean_hu": 848.0,
+        "max_hu": 866.0,
+        "parent_kidney": "kidney_left",
+        "n_voxels": 48,
+        "detection_confidence": "low",
+        "mask_volume_mm3": 216.0,
+        "truncated_by_fov": false
+      },
+      "mesh_stats": {
+        "vertices": 1502,
+        "faces": 3000,
+        "watertight": true,
+        "winding_consistent": true,
+        "mesh_volume_mm3": 216.001,
+        "inspection": {
+          "watertight": true,
+          "winding_consistent": true,
+          "positive_volume": true,
+          "boundary_edges": 0,
+          "boundary_edges_before_repair": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "euler_number": 2,
+          "connected_components": 1,
+          "edge_length_mm": {
+            "min": 0.177,
+            "mean": 0.384,
+            "max": 1.861
+          },
+          "triangle_quality": {
+            "min": 0.275,
+            "p5": 0.696,
+            "mean": 0.91
+          },
+          "surface_area_mm2": 181.8,
+          "volume_mm3": 216.0
+        },
+        "smoothing": "gaussian(sigma=0.4mm) + taubin",
+        "decimation_ratio": 0.9225
+      },
+      "validation": {
+        "reference": "synthetic_ground_truth",
+        "dice": 1.0,
+        "iou": 1.0,
+        "sensitivity": 1.0,
+        "precision": 1.0,
+        "mean_surface_distance_mm": 0.0,
+        "hausdorff_95_mm": 0.0,
+        "hausdorff_max_mm": 0.0,
+        "note": "Code-correctness check on synthetic data only. Not clinical accuracy."
+      }
+    },
+    {
+      "id": "stone_003",
+      "type": "stone",
+      "side": "right",
+      "file": "stone_003.glb",
+      "provenance": "threshold_derived",
+      "patient_specific": false,
+      "validated": true,
+      "segmentation": {
+        "method": "HU threshold + connected components",
+        "parameters": {
+          "hu_threshold": 531.0,
+          "min_volume_mm3": 4.0,
+          "connectivity": 26
+        }
+      },
+      "measurements": {
+        "volume_mm3": 27.002,
+        "centroid_mm": [
+          49.766,
+          -34.233,
+          -8.003
+        ],
+        "bbox_min_mm": [
+          47.92,
+          -36.08,
+          -10.157
+        ],
+        "bbox_max_mm": [
+          51.273,
+          -32.727,
+          -5.845
+        ],
+        "max_diameter_mm": 4.588,
+        "centroid_unity_m": [
+          0.049766,
+          -0.008003,
+          -0.034233
+        ],
+        "mean_hu": 600.3,
+        "max_hu": 610.0,
+        "parent_kidney": "kidney_right",
+        "n_voxels": 6,
+        "detection_confidence": "low",
+        "mask_volume_mm3": 27.0,
+        "truncated_by_fov": false
+      },
+      "mesh_stats": {
+        "vertices": 392,
+        "faces": 780,
+        "watertight": true,
+        "winding_consistent": true,
+        "mesh_volume_mm3": 27.002,
+        "inspection": {
+          "watertight": true,
+          "winding_consistent": true,
+          "positive_volume": true,
+          "boundary_edges": 0,
+          "boundary_edges_before_repair": 0,
+          "nonmanifold_edges": 0,
+          "degenerate_faces": 0,
+          "euler_number": 2,
+          "connected_components": 1,
+          "edge_length_mm": {
+            "min": 0.162,
+            "mean": 0.375,
+            "max": 0.584
+          },
+          "triangle_quality": {
+            "min": 0.599,
+            "p5": 0.86,
+            "mean": 0.941
+          },
+          "surface_area_mm2": 46.2,
+          "volume_mm3": 27.0
+        },
+        "smoothing": "gaussian(sigma=0.4mm) + taubin",
+        "decimation_ratio": 1.0
+      },
+      "validation": {
+        "reference": "synthetic_ground_truth",
+        "dice": 1.0,
+        "iou": 1.0,
+        "sensitivity": 1.0,
+        "precision": 1.0,
+        "mean_surface_distance_mm": 0.0,
+        "hausdorff_95_mm": 0.0,
+        "hausdorff_max_mm": 0.0,
+        "note": "Code-correctness check on synthetic data only. Not clinical accuracy."
+      }
+    }
+  ],
+  "quality": {
+    "contrast_assessment": {
+      "kidney_median_hu": 32.0,
+      "kidney_p90_hu": 45.0,
+      "likely_contrast": false,
+      "threshold_hu": 80.0
+    },
+    "stone_detection_skipped": false,
+    "urinary_assessment": {
+      "method": "HU threshold + skeleton (classical, excretory phase only)",
+      "visibility": {
+        "visible": true,
+        "lumen_volume_near_kidneys_mm3": 8658.0,
+        "lumen_extent_mm": 68.7,
+        "thresholds": {
+          "min_lumen_mm3": 800.0,
+          "min_extent_mm": 30.0
+        },
+        "reason": null
+      },
+      "sides": {
+        "right": {
+          "ureter_found": true,
+          "calyces": 3,
+          "ureter_length_mm": 133.8,
+          "hub_mm": [
+            46.0,
+            -29.5,
+            5.5
+          ],
+          "hub_radius_mm": 5.96
+        },
+        "left": {
+          "ureter_found": true,
+          "calyces": 2,
+          "ureter_length_mm": 124.5,
+          "hub_mm": [
+            -47.0,
+            -29.5,
+            -5.5
+          ],
+          "hub_radius_mm": 6.02
+        }
+      }
+    }
+  },
+  "not_available": [
+    {
+      "type": "ureter",
+      "reason": "No mesh: only centerlines exist (centerlines.json, provenance threshold_derived)."
+    },
+    {
+      "type": "renal_pelvis",
+      "reason": "No mesh: only centerlines exist (centerlines.json, provenance threshold_derived)."
+    },
+    {
+      "type": "calyx",
+      "reason": "No mesh: only centerlines exist (centerlines.json, provenance threshold_derived)."
+    }
+  ],
+  "limitations": [
+    "SYNTHETIC TEST DATA. Kidney masks are the generator's ground truth, not an AI result.",
+    "Kidney and stone meshes do not provide a continuous, navigable urinary lumen.",
+    "Stone segmentation is a threshold baseline; contrast in the collecting system can be mislabelled as stone.",
+    "Segmentation metrics are agreement with a reference annotation, not clinical accuracy.",
+    "3 candidate stone(s) (stone_001, stone_002, stone_003) have only 3 voxels or fewer at 1.5x1.5x2 mm resolution: they may be noise, vessel calcification or partial volume. Review in 3D Slicer before use.",
+    "Excreted contrast is present (lumen median 381 HU): stones were accepted only above 531 HU, so stones less dense than that are invisible and every stone is marked low confidence."
+  ],
+  "centerlines_file": "centerlines.json",
+  "centerline_warnings": [],
+  "centerlines_source": "segmented",
+  "data_warning": "SYNTHETIC TEST DATA - not a patient scan"
+}

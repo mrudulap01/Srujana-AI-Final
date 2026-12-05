@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "is_synthetic": true,
+  "data_warning": "SYNTHETIC TEST DATA - not a patient scan",
+  "patient_id": "ST-TEST-SYN",
+  "study_id": "STUDY-SYN-001",
+  "series_instance_uid": "SYNTHETIC",
+  "volume_file": "ct_volume.nii.gz",
+  "shape_voxels": [
+    160,
+    160,
+    120
+  ],
+  "voxel_spacing_mm": [
+    1.5,
+    1.5,
+    2.0
+  ],
+  "orientation_code": "RAS",
+  "origin_mm": [
+    -119.25,
+    -119.25,
+    -119.0
+  ],
+  "affine_ras": [
+    [
+      1.5,
+      0.0,
+      0.0,
+      -119.25
+    ],
+    [
+      0.0,
+      1.5,
+      0.0,
+      -119.25
+    ],
+    [
+      0.0,
+      0.0,
+      2.0,
+      -119.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "intensity_unit": "HU",
+  "hu_rescale": {
+    "slope": 1.0,
+    "intercept": 0.0,
+    "applied": true
+  },
+  "dtype": "int16",
+  "preprocessing": {
+    "denoised": false,
+    "resampled": false,
+    "windowed": false
+  },
+  "created_utc": "2026-11-29T10:58:48+00:00",
+  "produced_by": "tools/make_synthetic_case.py"
+}

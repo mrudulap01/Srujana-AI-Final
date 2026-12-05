@@ -52,6 +52,6 @@ uvicorn backend.app.main:app --reload              # docs at http://localhost:80
 
 ## Checklist vs PDF deliverables (12)
 Patient metadata structure ✅ · DICOM upload & validation ✅ · DICOM reader ✅ · HU conversion ✅ · 3D volume ✅ · Preprocessing ✅ ·
-NIfTI export ✅ · FastAPI ✅ · PostgreSQL ⚠ (docker-compose + config ready; not yet run against Postgres, no migrations) · Patient/study APIs ✅ ·
-Automated tests ⚠ (46 run; DICOM/API tests written, not yet run) · Technical documentation ✅ (this + docs/).
-✅ = implemented; items marked "tested" in docs/00 were actually executed. Nothing here has touched a real patient CT yet.
+NIfTI export ✅ · FastAPI ✅ · PostgreSQL ⚠ (docker-compose + config ready; **NOT TESTED** — Docker unavailable, no Alembic migrations) · Patient/study APIs ✅ ·
+Automated tests ✅ (46 pure tests + 60 full `pytest` suite passing on SQLite/pydicom/nibabel; `scripts/e2e_unity_like.py` verified against live `uvicorn`) · Technical documentation ✅ (this + docs/).
+✅ = implemented and tested on SQLite / real C4KC-KiTS DICOM (`case_00064`) + `m2_synthetic`/`m2_real_ai_one_case` packages; encryption at rest and Alembic migrations remain documented limits.

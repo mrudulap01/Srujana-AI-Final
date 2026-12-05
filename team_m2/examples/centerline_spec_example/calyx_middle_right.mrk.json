@@ -1,0 +1,123 @@
+{
+ "@schema": "https://raw.githubusercontent.com/slicer/slicer/master/Modules/Loadable/Markups/Resources/Schema/markups-schema-v1.0.0.json#",
+ "markups": [
+  {
+   "type": "Curve",
+   "coordinateSystem": "LPS",
+   "coordinateUnits": "mm",
+   "locked": false,
+   "fixedNumberOfControlPoints": false,
+   "labelFormat": "%N-%d",
+   "controlPoints": [
+    {
+     "id": "1",
+     "label": "calyx_middle_right-1",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      -45.443999999999996,
+      29.994,
+      5.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "2",
+     "label": "calyx_middle_right-2",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      -49.993,
+      29.293,
+      7.188
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "3",
+     "label": "calyx_middle_right-3",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      -55.451,
+      28.451,
+      9.813
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "4",
+     "label": "calyx_middle_right-4",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      -60.0,
+      27.75,
+      12.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    }
+   ],
+   "measurements": [],
+   "display": {
+    "visibility": true
+   }
+  }
+ ]
+}

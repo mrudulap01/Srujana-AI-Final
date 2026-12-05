@@ -49,7 +49,8 @@ def test_original_files_preserved_with_checksums(dicom_dir, tmp_path):
     process_study(str(dicom_dir), str(tmp_path / "S"), "ST-P001", "S")
     man = json.load(open(tmp_path / "S" / "original" / "manifest.json"))
     assert {k: v["sha256"] for k, v in man.items()} == before
-    assert all(not os.access(tmp_path / "S" / "original" / k, os.W_OK) for k in before)
+    if getattr(os, "geteuid", lambda: 1)() != 0:
+        assert all(not os.access(tmp_path / "S" / "original" / k, os.W_OK) for k in before)
 
 
 def test_missing_slice_rejected_with_clear_status(dicom_dir, tmp_path):

@@ -1,0 +1,97 @@
+{
+ "patient_id": "ST-TEST-SYN",
+ "study_id": "STUDY-SYN-001",
+ "is_synthetic": true,
+ "limitations": [
+  "EXAMPLE ONLY: curves exported from the generic placeholder centerlines of the synthetic case."
+ ],
+ "paths": [
+  {
+   "id": "ureter_right",
+   "type": "ureter",
+   "side": "right",
+   "curve": "ureter_right.mrk.json",
+   "default_radius_mm": 2.0,
+   "provenance": "manually_corrected",
+   "distal_reaches_bladder": false,
+   "generic_ranges_mm": [
+    [
+     0,
+     40
+    ]
+   ]
+  },
+  {
+   "id": "calyx_upper_right",
+   "type": "calyx",
+   "side": "right",
+   "curve": "calyx_upper_right.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_right"
+  },
+  {
+   "id": "calyx_middle_right",
+   "type": "calyx",
+   "side": "right",
+   "curve": "calyx_middle_right.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_right",
+   "target_stone": "stone_001"
+  },
+  {
+   "id": "calyx_lower_right",
+   "type": "calyx",
+   "side": "right",
+   "curve": "calyx_lower_right.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_right",
+   "target_stone": "stone_003"
+  },
+  {
+   "id": "ureter_left",
+   "type": "ureter",
+   "side": "left",
+   "curve": "ureter_left.mrk.json",
+   "default_radius_mm": 2.0,
+   "provenance": "manually_corrected",
+   "distal_reaches_bladder": false,
+   "generic_ranges_mm": [
+    [
+     0,
+     40
+    ]
+   ]
+  },
+  {
+   "id": "calyx_upper_left",
+   "type": "calyx",
+   "side": "left",
+   "curve": "calyx_upper_left.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_left"
+  },
+  {
+   "id": "calyx_middle_left",
+   "type": "calyx",
+   "side": "left",
+   "curve": "calyx_middle_left.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_left",
+   "target_stone": "stone_002"
+  },
+  {
+   "id": "calyx_lower_left",
+   "type": "calyx",
+   "side": "left",
+   "curve": "calyx_lower_left.mrk.json",
+   "default_radius_mm": 3.0,
+   "provenance": "manually_corrected",
+   "parent": "ureter_left"
+  }
+ ]
+}

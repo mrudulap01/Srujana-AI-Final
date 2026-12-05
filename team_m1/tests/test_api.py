@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import sys
 import zipfile
 
 import pytest
@@ -11,24 +12,45 @@ pytest.importorskip("httpx")
 pytest.importorskip("sqlalchemy")
 
 
+def _load_or_reload(name: str):
+    import importlib
+
+    already_loaded = name in sys.modules
+    mod = importlib.import_module(name)
+    if already_loaded:
+        mod = importlib.reload(mod)
+    return mod
+
+
+def _make_client(tmp_path, monkeypatch, db_name="t.db", storage_name="studies"):
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/{db_name}")
+    monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / storage_name))
+    for name in (
+        "backend.app.config",
+        "backend.app.database",
+        "backend.app.models",
+        "backend.app.security",
+        "backend.app.storage",
+        "backend.app.routers.auth",
+        "backend.app.routers.patients",
+        "backend.app.routers.studies",
+        "backend.app.routers.processing",
+        "backend.app.routers.models_api",
+        "backend.app.routers.sessions",
+        "backend.app.routers.reports",
+        "backend.app.main",
+    ):
+        _load_or_reload(name)
+    from backend.app import main
+    from fastapi.testclient import TestClient
+    return TestClient(main.app)
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/t.db")
-    monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / "studies"))
     monkeypatch.delenv("API_KEYS", raising=False)
-    import importlib
-    from backend.app import config, database
-    importlib.reload(config); importlib.reload(database)
-    from backend.app import models, security, storage, schemas  # noqa
-    for m in (models, security, storage):
-        importlib.reload(m)
-    from backend.app.routers import patients, studies, processing, models_api, sessions, reports
-    for m in (patients, studies, processing, models_api, sessions, reports):
-        importlib.reload(m)
-    from backend.app import main
-    importlib.reload(main)
-    from fastapi.testclient import TestClient
-    with TestClient(main.app) as c:
+    monkeypatch.delenv("REQUIRE_AUTH", raising=False)
+    with _make_client(tmp_path, monkeypatch) as c:
         yield c
 
 
@@ -135,21 +157,9 @@ def test_session_events_report_flow(client):
 
 
 def test_auth_roles(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/a.db")
-    monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / "s"))
     monkeypatch.setenv("API_KEYS", "svc:service,doc:doctor")
-    import importlib
-    from backend.app import config, database
-    importlib.reload(config); importlib.reload(database)
-    from backend.app import models, security
-    importlib.reload(models); importlib.reload(security)
-    from backend.app.routers import patients, studies, processing, models_api, sessions, reports
-    for m in (patients, studies, processing, models_api, sessions, reports):
-        importlib.reload(m)
-    from backend.app import main
-    importlib.reload(main)
-    from fastapi.testclient import TestClient
-    with TestClient(main.app) as c:
+    monkeypatch.delenv("REQUIRE_AUTH", raising=False)
+    with _make_client(tmp_path, monkeypatch, db_name="a.db", storage_name="s") as c:
         assert c.get("/api/patients").status_code == 401
         assert c.post("/api/patients", json={}, headers={"X-API-Key": "doc"}).status_code == 403   # doctor can't register
         assert c.post("/api/patients", json={}, headers={"X-API-Key": "svc"}).status_code == 201
@@ -158,22 +168,9 @@ def test_auth_roles(tmp_path, monkeypatch):
 
 
 def test_login_token_flow_and_pdf(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path}/u.db")
-    monkeypatch.setenv("STORAGE_ROOT", str(tmp_path / "s"))
     monkeypatch.setenv("REQUIRE_AUTH", "1"); monkeypatch.setenv("ADMIN_USERNAME", "root")
     monkeypatch.setenv("ADMIN_PASSWORD", "a-long-admin-password"); monkeypatch.delenv("API_KEYS", raising=False)
-    import importlib
-    from backend.app import config, database
-    importlib.reload(config); importlib.reload(database)
-    from backend.app import models, security
-    importlib.reload(models); importlib.reload(security)
-    from backend.app.routers import auth, patients, studies, processing, models_api, sessions, reports
-    for m in (auth, patients, studies, processing, models_api, sessions, reports):
-        importlib.reload(m)
-    from backend.app import main
-    importlib.reload(main)
-    from fastapi.testclient import TestClient
-    with TestClient(main.app) as c:
+    with _make_client(tmp_path, monkeypatch, db_name="u.db", storage_name="s") as c:
         assert c.get("/api/patients").status_code == 401
         assert c.post("/api/auth/login", json={"username": "root", "password": "wrong"}).status_code == 401
         tok = c.post("/api/auth/login", json={"username": "root", "password": "a-long-admin-password"}).json()["access_token"]
@@ -201,3 +198,54 @@ def test_radiology_report_upload(client):
     r = client.post("/api/studies/STUDY-001/radiology-report", files={"file": ("r.pdf", b"%PDF-1.4 fake")})
     assert r.status_code == 200 and r.json()["radiology_report_file"].endswith("radiology.pdf")
     assert client.post("/api/studies/STUDY-001/radiology-report", files={"file": ("x.bin", b"\xff\xfe\x00\x80")}).status_code == 415
+
+
+def test_model_provenances_types_and_centerlines_collision_download(client):
+    mk_patient_study(client)
+    meta = {
+        "schema_version": "1.0",
+        "is_synthetic": True,
+        "patient_id": "ST-P001",
+        "study_id": "STUDY-001",
+        "coordinate_system": {},
+        "source_ct": {},
+        "limitations": ["test"],
+        "centerlines_file": "centerlines.json",
+        "structures": [
+            {"id": "kidney_left", "type": "kidney", "file": "kidney_left.glb",
+             "provenance": "synthetic_ground_truth", "validated": False, "measurements": {}, "mesh_stats": {}},
+            {"id": "tumor", "type": "tumor", "file": "tumor.glb",
+             "provenance": "expert_annotation", "validated": False, "measurements": {}, "mesh_stats": {}},
+            {"id": "cyst", "type": "cyst", "file": "cyst.glb",
+             "provenance": "expert_annotation", "validated": False, "measurements": {}, "mesh_stats": {}},
+            {"id": "stone_001", "type": "stone", "file": "stone_001.glb",
+             "provenance": "synthetic_inserted", "validated": False, "measurements": {"volume_mm3": 120.0}, "mesh_stats": {}},
+        ],
+    }
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("patient_model/metadata.json", json.dumps(meta))
+        z.writestr("patient_model/kidney_left.glb", b"glTF-kleft")
+        z.writestr("patient_model/kidney_left_collision.glb", b"glTF-coll")
+        z.writestr("patient_model/tumor.glb", b"glTF-tumor")
+        z.writestr("patient_model/cyst.glb", b"glTF-cyst")
+        z.writestr("patient_model/stone_001.glb", b"glTF-stone")
+        z.writestr("patient_model/centerlines.json", b'{"schema_version":"1.0"}')
+
+    res = client.post("/api/models", data={"study_id": "STUDY-001"}, files={"file": ("m.zip", buf.getvalue())})
+    assert res.status_code == 201, res.text
+    mid = res.json()["model_id"]
+    file_names = {f["name"] for f in res.json()["files"]}
+    assert {"centerlines.json", "kidney_left_collision.glb", "metadata.json"}.issubset(file_names)
+
+    cl_dl = client.get(f"/api/models/{mid}/files/centerlines.json")
+    assert cl_dl.status_code == 200 and cl_dl.content == b'{"schema_version":"1.0"}'
+    col_dl = client.get(f"/api/models/{mid}/files/kidney_left_collision.glb")
+    assert col_dl.status_code == 200 and col_dl.content == b"glTF-coll"
+    meta_dl = client.get(f"/api/models/{mid}/files/metadata.json")
+    assert meta_dl.status_code == 200
+
+    # Strict path-traversal and disallowed-file rejections
+    assert client.get(f"/api/models/{mid}/files/..%2Fmetadata.json").status_code in (400, 404)
+    assert client.get(f"/api/models/{mid}/files/..centerlines.json").status_code == 400
+    assert client.get(f"/api/models/{mid}/files/other.json").status_code == 400

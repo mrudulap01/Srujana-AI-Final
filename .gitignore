@@ -32,6 +32,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -48,6 +49,9 @@ ExportedObj/
 *.unitypackage
 *.stackdump
 sysinfo.txt
+.vsconfig
+*.log
+[Ss]creenshots/
 
 # --- Large datasets & medical imaging binaries (Rule 3) ---
 kits23/

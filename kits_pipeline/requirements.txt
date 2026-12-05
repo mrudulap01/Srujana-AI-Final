@@ -1,0 +1,14 @@
+streamlit>=1.40,<2.0
+numpy>=2.0,<3.0
+scipy>=1.14,<2.0
+SimpleITK>=2.4,<3.0
+nibabel>=5.3,<6.0
+pydicom>=3.0,<4.0
+scikit-image>=0.24,<1.0
+trimesh>=4.5,<5.0
+fast-simplification>=0.1.7,<1.0
+plotly>=5.24,<7.0
+pypdf>=4.0,<8.0
+requests>=2.31,<3.0
+jsonschema>=4.20,<5.0
+pytest>=8.3,<9.0

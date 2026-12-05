@@ -19,7 +19,10 @@ router = APIRouter(prefix="/api/models", tags=["models"])
 REQUIRED_TOP = ("schema_version", "is_synthetic", "patient_id", "study_id", "coordinate_system", "source_ct",
                 "structures", "limitations")
 REQUIRED_STRUCT = ("id", "type", "file", "provenance", "validated", "measurements", "mesh_stats")
-PROVENANCE = ("ai_generated", "manually_corrected", "threshold_derived", "generic_supplement", "not_visible_in_scan")
+PROVENANCE = (
+    "ai_generated", "manually_corrected", "threshold_derived", "generic_supplement", "not_visible_in_scan",
+    "synthetic_ground_truth", "expert_annotation", "synthetic_inserted",
+)
 
 
 def validate_package(pkg: Path, study: models.Study, patient_id: str) -> dict:
@@ -129,8 +132,8 @@ def download_model_file(model_id: str, name: str, db: Session = Depends(get_db))
     m = db.scalar(select(models.ModelPackage).where(models.ModelPackage.model_id == model_id))
     if not m:
         raise HTTPException(404, "model not found")
-    if "/" in name or "\\" in name or not (name.endswith(".glb") or name == "metadata.json"):
-        raise HTTPException(400, "only .glb files and metadata.json can be downloaded")
+    if "/" in name or "\\" in name or ".." in name or not (name.endswith(".glb") or name in ("metadata.json", "centerlines.json")):
+        raise HTTPException(400, "only .glb files, metadata.json, and centerlines.json can be downloaded")
     p = storage.resolve_inside(storage.config.STORAGE_ROOT / m.path, name)
     if not p.is_file():
         raise HTTPException(404, "file not found")

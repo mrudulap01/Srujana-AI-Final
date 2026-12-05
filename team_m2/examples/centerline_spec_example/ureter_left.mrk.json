@@ -1,0 +1,695 @@
+{
+ "@schema": "https://raw.githubusercontent.com/slicer/slicer/master/Modules/Loadable/Markups/Resources/Schema/markups-schema-v1.0.0.json#",
+ "markups": [
+  {
+   "type": "Curve",
+   "coordinateSystem": "LPS",
+   "coordinateUnits": "mm",
+   "locked": false,
+   "fixedNumberOfControlPoints": false,
+   "labelFormat": "%N-%d",
+   "controlPoints": [
+    {
+     "id": "1",
+     "label": "ureter_left-1",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      19.215,
+      24.656,
+      -116.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "2",
+     "label": "ureter_left-2",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      20.185000000000002,
+      24.902,
+      -111.09299999999999
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "3",
+     "label": "ureter_left-3",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      21.083000000000002,
+      25.148,
+      -106.172
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "4",
+     "label": "ureter_left-4",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      21.865,
+      25.395,
+      -101.231
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "5",
+     "label": "ureter_left-5",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      22.515,
+      25.642,
+      -96.27199999999999
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "6",
+     "label": "ureter_left-6",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.018,
+      25.891000000000002,
+      -91.295
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "7",
+     "label": "ureter_left-7",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.36,
+      26.141000000000002,
+      -86.305
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "8",
+     "label": "ureter_left-8",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.529,
+      26.391000000000002,
+      -81.306
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "9",
+     "label": "ureter_left-9",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.558,
+      26.642,
+      -76.304
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "10",
+     "label": "ureter_left-10",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.514,
+      26.893,
+      -71.302
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "11",
+     "label": "ureter_left-11",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.466,
+      27.143,
+      -66.3
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "12",
+     "label": "ureter_left-12",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.485,
+      27.392,
+      -61.297999999999995
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "13",
+     "label": "ureter_left-13",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      23.647000000000002,
+      27.64,
+      -56.299
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "14",
+     "label": "ureter_left-14",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.011,
+      27.936,
+      -50.306999999999995
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "15",
+     "label": "ureter_left-15",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.349999999999998,
+      28.183,
+      -45.317
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "16",
+     "label": "ureter_left-16",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.627,
+      28.434,
+      -40.323
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "17",
+     "label": "ureter_left-17",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.773,
+      28.688000000000002,
+      -35.323
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "18",
+     "label": "ureter_left-18",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.761,
+      28.947,
+      -30.322000000000003
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "19",
+     "label": "ureter_left-19",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.744999999999997,
+      29.207,
+      -25.319999999999997
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "20",
+     "label": "ureter_left-20",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      24.961,
+      29.465,
+      -20.323999999999998
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "21",
+     "label": "ureter_left-21",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      25.741,
+      29.714,
+      -15.389
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "22",
+     "label": "ureter_left-22",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      27.681,
+      29.930999999999997,
+      -10.802999999999999
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "23",
+     "label": "ureter_left-23",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      31.413999999999998,
+      30.054999999999996,
+      -7.553999999999999
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "24",
+     "label": "ureter_left-24",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      36.162,
+      30.076999999999998,
+      -6.0089999999999995
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "25",
+     "label": "ureter_left-25",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      41.122,
+      30.051000000000002,
+      -5.338
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    },
+    {
+     "id": "26",
+     "label": "ureter_left-26",
+     "description": "",
+     "associatedNodeID": "",
+     "position": [
+      46.119,
+      30.006,
+      -5.0
+     ],
+     "orientation": [
+      -1,
+      0,
+      0,
+      0,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "selected": true,
+     "locked": false,
+     "visibility": true,
+     "positionStatus": "defined"
+    }
+   ],
+   "measurements": [],
+   "display": {
+    "visibility": true
+   }
+  }
+ ]
+}

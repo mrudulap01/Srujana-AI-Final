@@ -1,0 +1,25 @@
+{
+  "reference_kind": "model_output",
+  "caveat": "The reference is ANOTHER MODEL'S OUTPUT, not human annotation. This is a regression / reproducibility check only. It does not measure accuracy.",
+  "ct": "example_ct_sm.nii.gz",
+  "structures": {
+    "kidney_left": {
+      "dice": 0.9746,
+      "iou": 0.9504,
+      "sensitivity": 0.9646,
+      "precision": 0.9847,
+      "mean_surface_distance_mm": 0.3803,
+      "hausdorff_95_mm": 3.0,
+      "hausdorff_max_mm": 6.0
+    },
+    "kidney_right": {
+      "dice": 0.9642,
+      "iou": 0.9308,
+      "sensitivity": 0.9457,
+      "precision": 0.9833,
+      "mean_surface_distance_mm": 0.7015,
+      "hausdorff_95_mm": 4.2426,
+      "hausdorff_max_mm": 13.0767
+    }
+  }
+}

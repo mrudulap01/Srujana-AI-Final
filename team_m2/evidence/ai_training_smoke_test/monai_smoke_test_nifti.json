@@ -1,0 +1,15 @@
+{
+  "mode": "nifti",
+  "n_train": 2,
+  "n_val": 1,
+  "steps": 60,
+  "seconds": 7.5,
+  "loss_first10": 0.7897,
+  "loss_last10": 0.4219,
+  "val_dice_before": 0.0,
+  "val_dice_after": 0.826,
+  "device": "cpu",
+  "torch": "2.15.0+cu132",
+  "monai": "1.6.2",
+  "warning": "TOY network, a few dozen steps. Not a usable stone model. Metrics prove the code runs, not clinical performance."
+}

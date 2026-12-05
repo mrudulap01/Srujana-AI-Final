@@ -1,0 +1,22 @@
+python 3.12.3
+  OK   numpy              2.5.4
+  OK   scipy              1.18.1
+  OK   skimage            0.26.0
+  OK   nibabel            5.5.0
+  OK   trimesh            5.2.2
+  OK   pyvista            0.49.3
+  OK   vtk                9.3.1
+  m = importlib.import_module(name); print(f"  OK   {name:18s} {getattr(m, '__version__', '')}")
+  OK   jsonschema         4.26.0
+  OK   networkx           3.7
+  OK   torch              2.15.0+cu132
+  OK   monai              1.6.2
+  OK   totalsegmentator   
+  OK   nnunetv2           
+  OK   SimpleITK          2.5.8
+
+torch device available: cpu  (CPU only: fine for the toy tests, slow for real training)
+MONAI 3D U-Net forward pass: OK (1, 2, 16, 16, 16)
+TotalSegmentator weights cached: 2 model(s)
+
+RESULT: OK

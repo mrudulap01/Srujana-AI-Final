@@ -1,0 +1,14 @@
+{
+  "mode": "synthetic",
+  "steps": 80,
+  "seconds": 9.1,
+  "loss_first10": 0.7843,
+  "loss_last10": 0.2656,
+  "val_dice_before": 0.012,
+  "val_dice_after": 0.919,
+  "params": 34886,
+  "device": "cpu",
+  "torch": "2.15.0+cu132",
+  "monai": "1.6.2",
+  "warning": "TOY network, a few dozen steps. Not a usable stone model. Metrics prove the code runs, not clinical performance."
+}
