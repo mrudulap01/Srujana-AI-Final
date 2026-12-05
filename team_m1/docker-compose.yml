@@ -1,0 +1,12 @@
+# PostgreSQL for SurgiTwin.  docker compose up -d   then use the DATABASE_URL from .env.example
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: surgitwin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: surgitwin
+    ports: ["127.0.0.1:5432:5432"]      # local only
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+volumes:
+  pgdata:

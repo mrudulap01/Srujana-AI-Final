@@ -1,0 +1,73 @@
+{
+  "schema_version": "1.0",
+  "is_synthetic": true,
+  "patient_id": "ST-TEST-SYN",
+  "study_id": "STUDY-SYN-001",
+  "series_instance_uid": "SYNTHETIC",
+  "volume_file": "ct_volume.nii.gz",
+  "shape_voxels": [
+    160,
+    160,
+    120
+  ],
+  "voxel_spacing_mm": [
+    1.5,
+    1.5,
+    2.0
+  ],
+  "orientation_code": "RAS",
+  "origin_mm": [
+    -119.25,
+    -119.25,
+    -119.0
+  ],
+  "affine_ras": [
+    [
+      1.5,
+      0.0,
+      0.0,
+      -119.25
+    ],
+    [
+      0.0,
+      1.5,
+      0.0,
+      -119.25
+    ],
+    [
+      0.0,
+      0.0,
+      2.0,
+      -119.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "intensity_unit": "HU",
+  "hu_rescale": {
+    "slope": 1.0,
+    "intercept": 0.0,
+    "applied": true
+  },
+  "dtype": "int16",
+  "preprocessing": {
+    "denoised": false,
+    "resampled": false,
+    "windowed": false
+  },
+  "scan": {
+    "date": null,
+    "contrast_phase": "non_contrast",
+    "slice_thickness_mm": 2.0
+  },
+  "created_utc": "2026-12-01T08:06:11+00:00",
+  "produced_by": "member1 tools/make_metadata_for_nifti.py",
+  "data_warning": "SYNTHETIC TEST DATA - not a patient scan",
+  "processing_notes": {
+    "note": "metadata generated from an existing NIfTI by make_metadata_for_nifti.py"
+  }
+}

@@ -1,0 +1,72 @@
+# --- Python environments & caches (Rule 3) ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+.env
+
+# --- Node / JS ---
+node_modules/
+
+# --- Unity generated folders & IDE/build artifacts (Rule 3) ---
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Oo]bj/
+[Bb]uilds/
+[Uu]serSettings/
+MemoryCaptures/
+Recordings/
+ExportedObj/
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.apk
+*.aab
+*.unitypackage
+*.stackdump
+sysinfo.txt
+
+# --- Large datasets & medical imaging binaries (Rule 3) ---
+kits23/
+*.nii
+*.nii.gz
+*.dcm
+
+# --- Local databases ---
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# --- Runtime outputs / study storage ---
+data/studies/
+studies/
+
+# --- Keep model_packages (small GLBs & metadata must be tracked) ---
+!model_packages/
+!model_packages/**/*.glb
+!model_packages/**/metadata.json

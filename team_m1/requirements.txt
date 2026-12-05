@@ -1,0 +1,20 @@
+# CT pipeline
+numpy>=1.26
+scipy>=1.11
+nibabel>=5.2
+pydicom>=2.4
+SimpleITK>=2.3          # optional cross-check / future N4 bias, not required by current code
+# optional DICOM decoders for compressed transfer syntaxes (JPEG, JPEG2000, RLE):
+# pylibjpeg pylibjpeg-libjpeg pylibjpeg-openjpeg   (or python-gdcm)
+# Backend
+fastapi>=0.110
+uvicorn[standard]>=0.29
+sqlalchemy>=2.0
+pydantic>=2.6
+python-multipart>=0.0.9   # file uploads
+psycopg[binary]>=3.1      # PostgreSQL driver (DATABASE_URL=postgresql+psycopg://...)
+# Tests
+PyJWT>=2.7
+reportlab>=4.0
+pytest>=8
+httpx>=0.27
