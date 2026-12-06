@@ -13,9 +13,10 @@ from ..database import SessionLocal, get_db
 from ..security import require
 from .studies import get_study
 
-_REPO = Path(__file__).resolve().parents[3]                    # m1/
-for _p in (_REPO, _REPO.parent / "m2", _REPO.parent / "auto"):  # surgitwin_ct, surgitwin_recon, surgitwin_auto
-    sys.path.insert(0, str(_p))
+_REPO = Path(__file__).resolve().parents[3]                    # team_m1/
+for _p in (_REPO, _REPO.parent / "team_m2", _REPO.parent / "team_auto", _REPO.parent / "m2", _REPO.parent / "auto"):  # surgitwin_ct, surgitwin_recon, surgitwin_auto
+    if _p.is_dir() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
 router = APIRouter(prefix="/api/process", tags=["processing"])
 
 

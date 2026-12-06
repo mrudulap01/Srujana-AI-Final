@@ -4,7 +4,11 @@ import os, sys
 from types import SimpleNamespace as NS
 import nibabel as nib, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "m1"))
+for _sub in ("team_m1", "m1"):
+    _p = os.path.join(os.path.dirname(HERE), _sub)
+    if os.path.isdir(_p):
+        sys.path.insert(0, _p)
+        break
 from tests.dicom_factory import write_series
 
 img = nib.load(sys.argv[1]); ct = np.asanyarray(img.dataobj).astype(np.int32); A = img.affine

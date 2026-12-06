@@ -28,8 +28,10 @@ One-time virtual environment setup is documented in [SETUP.md](SETUP.md).
 ### Launch Backend + SurgiTwin Console + Unity in One Command
 
 ```powershell
-Start-Process cmd -WorkingDirectory 'D:\Srujana AI final\team_m1' -ArgumentList '/k', 'set DATABASE_URL=sqlite:///./surgitwin.db&& set STORAGE_ROOT=./data/studies&& set API_KEYS=svc-key:service,doc-key:doctor&& .venv\Scripts\uvicorn.exe backend.app.main:app --reload --host 127.0.0.1 --port 8000'; Start-Process cmd -WorkingDirectory 'D:\Srujana AI final\kits_pipeline' -ArgumentList '/k', '.venv\Scripts\streamlit.exe run app.py'; if (-not (Get-Process Unity -ErrorAction SilentlyContinue)) { Start-Process 'D:\UnityEditors\6000.3.28f1\Editor\Unity.exe' -ArgumentList '-projectPath', '"D:\Srujana AI final\unity\integrated"' }
+powershell -ExecutionPolicy Bypass -File D:\Srujana-AI-Final\run_surgitwin.ps1
 ```
+
+*(Or from inside `D:\Srujana-AI-Final`: `.\run_surgitwin.ps1`)*
 
 - **Backend API & Docs:** `http://127.0.0.1:8000/docs`
 - **SurgiTwin Console:** `http://localhost:8501`

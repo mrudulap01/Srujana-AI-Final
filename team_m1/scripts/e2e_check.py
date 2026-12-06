@@ -33,6 +33,6 @@ with TestClient(app) as c:
         g = c.get(m["files"][0]["url"]); print("GLB download:", g.status_code, g.content[:4], len(g.content), "bytes")
         for s in m["metadata"]["structures"]:
             if s["type"] == "stone":
-                e = s["measurements"]["estimates"]
-                print(" ", s["id"], s["measurements"]["volume_mm3"], "mm3", e["composition_estimate"], e["estimated_mass_mg"], "mg")
+                e = s["measurements"].get("estimates") or {}
+                print(" ", s["id"], s["measurements"]["volume_mm3"], "mm3", e.get("composition_estimate", "n/a"), e.get("estimated_mass_mg", "n/a"), "mg")
     sys.exit(0 if j["status"] == "modelled" and mr.status_code == 200 else 1)

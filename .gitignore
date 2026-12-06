@@ -66,6 +66,9 @@ kits23/
 *.sqlite
 *.sqlite3
 
+# --- Integration archive & logs ---
+_archive/
+
 # --- Runtime outputs / study storage ---
 data/studies/
 studies/
