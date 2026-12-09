@@ -23,18 +23,41 @@ namespace SurgiTwin.Tests.EditMode
         {
             Assembly simAsm = typeof(ScopeController).Assembly;
             var usages = new Dictionary<Key, List<string>>();
-            var types = simAsm.GetTypes();
+            ScanAssembly(simAsm, usages, ignoreTypeName: "LaserTestDriver");
 
-            foreach (Type t in types)
+            foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (asm.GetName().Name == "Assembly-CSharp")
+                {
+                    ScanAssembly(asm, usages, ignoreTypeName: "LaserTestDriver");
+                    break;
+                }
+            }
+
+            var conflicts = new List<string>();
+            foreach (KeyValuePair<Key, List<string>> kv in usages)
+            {
+                if (kv.Key == Key.None) continue;
+                if (kv.Value.Count > 1 && !AllowedSharedKeys.Contains(kv.Key))
+                {
+                    conflicts.Add($"{kv.Key}: [{string.Join(", ", kv.Value)}]");
+                }
+            }
+
+            Assert.IsEmpty(conflicts, "Unlisted duplicate key binding(s) found: " + string.Join("; ", conflicts));
+        }
+
+        private static void ScanAssembly(Assembly asm, Dictionary<Key, List<string>> usages, string ignoreTypeName)
+        {
+            foreach (Type t in asm.GetTypes())
             {
                 if (!typeof(MonoBehaviour).IsAssignableFrom(t) || t.IsAbstract) continue;
+                if (t.Name == ignoreTypeName) continue;
 
-                // Exclude dev-only standalone LaserTestDriver unless conflicting with itself
-                if (t.Name == "LaserTestDriver") continue;
-
-                FieldInfo[] fields = t.GetFields(BindingFlags.Public | BindingFlags.Instance);
+                FieldInfo[] fields = t.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 foreach (FieldInfo f in fields)
                 {
+                    if (!f.IsPublic && f.GetCustomAttribute<SerializeField>() == null) continue;
                     if (f.FieldType == typeof(Key))
                     {
                         object instance = CreateTempInstance(t);
@@ -57,18 +80,6 @@ namespace SurgiTwin.Tests.EditMode
                     }
                 }
             }
-
-            var conflicts = new List<string>();
-            foreach (KeyValuePair<Key, List<string>> kv in usages)
-            {
-                if (kv.Key == Key.None) continue;
-                if (kv.Value.Count > 1 && !AllowedSharedKeys.Contains(kv.Key))
-                {
-                    conflicts.Add($"{kv.Key}: [{string.Join(", ", kv.Value)}]");
-                }
-            }
-
-            Assert.IsEmpty(conflicts, "Unlisted duplicate key binding(s) found: " + string.Join("; ", conflicts));
         }
 
         private static object CreateTempInstance(Type componentType)

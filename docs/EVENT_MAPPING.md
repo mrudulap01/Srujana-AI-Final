@@ -36,3 +36,16 @@ Events with any other `event_type` are rejected with HTTP `422` by `team_m1/back
 ## Initial Stone Volume
 
 `initial_stone_volume_mm3` is **not** passed inside an event; `team_m1/backend/app/routers/reports.py` reads the session's linked `ModelPackage.metadata_json` and sums `measurements.volume_mm3` for all structures with `type == "stone"`.
+
+## Pending Member 1 (Local-Only Events)
+
+Events below are emitted locally by `InstrumentKit` and logged only to the local JSON-lines session file (`SimulationSessionRecorder.HandleLocalOnlyTelemetry`) so they are **never** posted to Member 1's strict 12-type backend endpoint:
+
+| M4 Source Component & Event | Local `event_type` | `instrument_id` | `event_parameters` Keys |
+|---|---|---|---|
+| `GuidewireController.AccessoryPlaced` | `guidewire_placement` | `guidewire` | `depth_cm` |
+| `GuidewireController.AccessoryRemoved` | `guidewire_removal` | `guidewire` | `depth_cm` |
+| `AccessSheathController.AccessoryPlaced` | `sheath_placement` | `access_sheath` | `depth_cm`, `inner_diameter_mm` |
+| `AccessSheathController.AccessoryRemoved` | `sheath_removal` | `access_sheath` | *(none)* |
+| `DJStentController.AccessoryPlaced` | `stent_placement` | `dj_stent` | `diameter_mm` |
+| `IrrigationSystem.IrrigationChanged` | `irrigation_change` | `irrigation` | `pump_on`, `pressure_cmh2o` |

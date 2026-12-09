@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
@@ -69,6 +70,8 @@ namespace SurgiTwin.Surgical
         private TMP_Text laserBlockText;
         private TMP_Text stoneTelemetryText;
         private TMP_Text scopeBasketTelemetryText;
+        private TMP_Text accessoriesTelemetryText;
+        private Image gwBtnImage, sheathBtnImage, stentBtnImage, pumpBtnImage;
 
         private Sprite whiteSprite;
 
@@ -294,6 +297,30 @@ namespace SurgiTwin.Surgical
             RectTransform basketBox = AddSectionBox(contentRoot, "BasketSection");
             AddTextRow(basketBox, "BasketTitle", "3. Scope & Retrieval Basket", 15f, FontStyles.Bold, Color.white);
             scopeBasketTelemetryText = AddTextRow(basketBox, "ScopeBasketTelemetry", "Waiting for Scope...", 13f, FontStyles.Normal, Color.white);
+
+            // Section 4: Accessories & Irrigation
+            RectTransform accBox = AddSectionBox(contentRoot, "AccessoriesSection");
+            AddTextRow(accBox, "AccTitle", "4. Accessories & Irrigation (simulated)", 15f, FontStyles.Bold, Color.white);
+            Transform accRow = AddHorizontalRow(accBox, "AccRow1", 28f);
+            (Button gwBtn, Image gwImg, _) = AddButton(accRow, "GwBtn", "GW (K)", ColorSlate, 28f);
+            gwBtnImage = gwImg;
+            gwBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.guidewire?.ToggleMode(); RefreshUi(); });
+            (Button shBtn, Image shImg, _) = AddButton(accRow, "ShBtn", "Sheath (H)", ColorSlate, 28f);
+            sheathBtnImage = shImg;
+            shBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.accessSheath?.Toggle(); RefreshUi(); });
+            (Button stBtn, Image stImg, _) = AddButton(accRow, "StBtn", "Stent (J)", ColorSlate, 28f);
+            stentBtnImage = stImg;
+            stBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.djStent?.Toggle(); RefreshUi(); });
+
+            Transform irrRow = AddHorizontalRow(accBox, "IrrRow", 28f);
+            (Button pmpBtn, Image pmpImg, _) = AddButton(irrRow, "PumpBtn", "Pump (I)", ColorSlate, 28f);
+            pumpBtnImage = pmpImg;
+            pmpBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.TogglePump(); RefreshUi(); });
+            (Button dnBtn, _, _) = AddButton(irrRow, "PresDnBtn", "- Pres [", ColorSlate, 28f);
+            dnBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.StepPressure(-1); RefreshUi(); });
+            (Button upBtn, _, _) = AddButton(irrRow, "PresUpBtn", "+ Pres ]", ColorSlate, 28f);
+            upBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.StepPressure(+1); RefreshUi(); });
+            accessoriesTelemetryText = AddTextRow(accBox, "AccTelemetry", "Accessories idle.", 13f, FontStyles.Normal, Color.white);
         }
 
         private void RefreshUi()
@@ -382,6 +409,34 @@ namespace SurgiTwin.Surgical
             else
             {
                 scopeBasketTelemetryText.text = scopeLine;
+            }
+
+            InstrumentKit kit = sc.GetComponent<InstrumentKit>();
+            if (accessoriesTelemetryText != null)
+            {
+                if (kit == null)
+                {
+                    accessoriesTelemetryText.text = "InstrumentKit not attached.";
+                }
+                else
+                {
+                    bool gwOn = kit.guidewire != null && kit.guidewire.IsPlaced;
+                    bool gwMode = kit.guidewire != null && kit.guidewire.IsModeActive;
+                    bool shOn = kit.accessSheath != null && kit.accessSheath.IsPlaced;
+                    bool stOn = kit.djStent != null && kit.djStent.IsPlaced;
+                    bool pOn = kit.irrigation != null && kit.irrigation.IsPumpOn;
+                    if (gwBtnImage != null) gwBtnImage.color = gwMode ? ColorGreen : (gwOn ? ColorBlue : ColorSlate);
+                    if (sheathBtnImage != null) sheathBtnImage.color = shOn ? ColorBlue : ColorSlate;
+                    if (stentBtnImage != null) stentBtnImage.color = stOn ? ColorBlue : ColorSlate;
+                    if (pumpBtnImage != null) pumpBtnImage.color = pOn ? ColorGreen : ColorSlate;
+
+                    float gwCm = kit.guidewire != null ? kit.guidewire.Depth * 100f : 0f;
+                    float shCm = kit.accessSheath != null ? kit.accessSheath.PlacedDepthM * 100f : 0f;
+                    float pres = kit.irrigation != null ? kit.irrigation.PumpPressureCmH2O : 0f;
+                    accessoriesTelemetryText.text =
+                        $"Guidewire: {(gwOn ? $"{gwCm:F1} cm" : "out")}{(gwMode ? " [ACTIVE]" : "")} | Sheath: {(shOn ? $"{shCm:F1} cm" : "out")}\n" +
+                        $"DJ Stent: {(stOn ? "PLACED" : "none")} | Pump: {(pOn ? "ON" : "OFF")} @ {pres:F0} cmH2O (simulated)";
+                }
             }
         }
 

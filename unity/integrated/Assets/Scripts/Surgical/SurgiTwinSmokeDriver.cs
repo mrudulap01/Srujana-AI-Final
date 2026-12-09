@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using SurgiTwin.Core;
 using SurgiTwin.Integration;
 using SurgiTwin.Patient;
+using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
@@ -276,9 +277,43 @@ namespace SurgiTwin.Surgical
             string c7Detail = "not run";
             bool c8 = false;
             string c8Detail = "not run";
+            bool c9 = false;
+            string c9Detail = "not run";
 
             if (c2 && c3 && c4 && net != null)
             {
+                InstrumentKit kit = sc.GetComponent<InstrumentKit>();
+                bool gwOk = false, sheathOk = false, irrOk = false, stentOk = false;
+
+                if (kit != null)
+                {
+                    // Phase 3.6 scripted workflow step 1: guidewire -> sheath -> irrigation ON
+                    QueueKeys(Key.K);
+                    yield return null;
+                    QueueKeys();
+                    yield return null;
+                    for (int f = 0; f < 5; f++) { QueueKeys(Key.W); yield return null; }
+                    QueueKeys();
+                    yield return null;
+                    gwOk = kit.guidewire != null && kit.guidewire.IsPlaced;
+                    QueueKeys(Key.K); // exit guidewire mode so W/S control scope
+                    yield return null;
+                    QueueKeys();
+                    yield return null;
+
+                    QueueKeys(Key.H);
+                    yield return null;
+                    QueueKeys();
+                    yield return null;
+                    sheathOk = kit.accessSheath != null && kit.accessSheath.IsPlaced;
+
+                    QueueKeys(Key.I);
+                    yield return null;
+                    QueueKeys();
+                    yield return null;
+                    irrOk = kit.irrigation != null && kit.irrigation.IsPumpOn;
+                }
+
                 // ---- Check 5: Drive scope forward along trunk using Input System W key until depth > 0.02 m and into pelvis ----
                 float junctionDepth = net.JunctionDepth(net.trunk);
                 float tLimit = Time.realtimeSinceStartup + 8f;
@@ -430,6 +465,18 @@ namespace SurgiTwin.Surgical
                         Debug.Log($"[SmokeDriver] Check 7: {c7} ({c7Detail})");
                     }
                 }
+
+                if (kit != null && kit.djStent != null)
+                {
+                    QueueKeys(Key.J);
+                    yield return null;
+                    QueueKeys();
+                    yield return null;
+                    stentOk = kit.djStent.IsPlaced;
+                }
+                c9 = gwOk && sheathOk && irrOk && stentOk;
+                c9Detail = $"gw={gwOk}, sheath={sheathOk}, irr={irrOk}, stent={stentOk}, localEvents={(recorder != null ? recorder.LocalOnlyEventCount : 0)}";
+                Debug.Log($"[SmokeDriver] Check 9 (accessories workflow): {c9} ({c9Detail})");
             }
 
             if (fm != null && c6)
@@ -458,10 +505,11 @@ namespace SurgiTwin.Surgical
             res.checks.Add(new CheckEntry { id = "6_laser_fragment_mass", description = "Laser READY + fire -> fragments > 1 and mass conservation <= 0.1%", passed = c6, detail = c6Detail });
             res.checks.Add(new CheckEntry { id = "7_basket_retrieval", description = "Swap to basket, grip fragment, withdraw -> RetrievedCount >= 1", passed = c7, detail = c7Detail });
             res.checks.Add(new CheckEntry { id = "8_recorder_events", description = "SimulationSessionRecorder recorded events > 0", passed = c8, detail = c8Detail });
+            res.checks.Add(new CheckEntry { id = "9_accessories_workflow", description = "Guidewire -> sheath -> scope/laser/basket -> stent workflow", passed = c9 && c6 && c7, detail = c9Detail });
 
             res.errors.AddRange(capturedErrors);
             res.durationSeconds = Math.Round(Time.realtimeSinceStartup - startRealtime, 2);
-            res.passed = c1 && c2 && c3 && c4 && c5 && c6 && c7 && c8;
+            res.passed = c1 && c2 && c3 && c4 && c5 && c6 && c7 && c8 && c9;
 
             WriteResultAndSignal(SurgicalResultRelative, res);
         }

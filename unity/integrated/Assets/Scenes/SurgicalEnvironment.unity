@@ -3111,6 +3111,21 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1079583823}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583829}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583828}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583827}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583826}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583825}
   m_SourcePrefab: {fileID: 100100000, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
 --- !u!1 &1079583819 stripped
 GameObject:
@@ -3173,6 +3188,7 @@ MonoBehaviour:
   maxHeld: 4
   maxExtractableSizeM: 0.003
   extractionDepthM: 0.01
+  forgivingCapture: 1
   swapKey: 16
   extendKey: 19
   retractKey: 31
@@ -3180,6 +3196,7 @@ MonoBehaviour:
   closeKey: 20
   inputEnabled: 1
   showPanel: 0
+  debugLog: 0
 --- !u!114 &1079583824
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3193,6 +3210,171 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Fragmentation.LaserStoneBridge
   laser: {fileID: 1079583820}
+--- !u!114 &1079583825
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b67898d5d3bc4a45b3be2b16b1a5224, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Accessories.IrrigationSystem
+  settings:
+    guidewireDiameterM: 0.0009
+    guidewireAdvanceSpeed: 0.06
+    guidewireCanEnterCalyx: 1
+    sheathOuterDiameterM: 0.0042
+    sheathInnerDiameterM: 0.0036
+    scopeOuterDiameterM: 0.0028
+    sheathExtractionMarginM: 0.0004
+    sheathHubShortfallM: 0.02
+    stentDiameterM: 0.002
+    stentCurlRadiusM: 0.0055
+    stentMaxScopeDepthM: 0.01
+    minPumpPressureCmH2O: 20
+    maxPumpPressureCmH2O: 200
+    defaultPumpPressureCmH2O: 60
+    pressureStepCmH2O: 20
+  toggleKey: 23
+  pressureDownKey: 11
+  pressureUpKey: 12
+  inputEnabled: 1
+--- !u!114 &1079583826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b863c1fdeba948a4fbd20d551118083f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Accessories.DJStentController
+  scope: {fileID: 1079583821}
+  settings:
+    guidewireDiameterM: 0.0009
+    guidewireAdvanceSpeed: 0.06
+    guidewireCanEnterCalyx: 1
+    sheathOuterDiameterM: 0.0042
+    sheathInnerDiameterM: 0.0036
+    scopeOuterDiameterM: 0.0028
+    sheathExtractionMarginM: 0.0004
+    sheathHubShortfallM: 0.02
+    stentDiameterM: 0.002
+    stentCurlRadiusM: 0.0055
+    stentMaxScopeDepthM: 0.01
+    minPumpPressureCmH2O: 20
+    maxPumpPressureCmH2O: 200
+    defaultPumpPressureCmH2O: 60
+    pressureStepCmH2O: 20
+  toggleKey: 24
+  inputEnabled: 1
+  requireScopeWithdrawnForStent: 0
+--- !u!114 &1079583827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1a0c7fbc13ea8a449d427f2f14a32a1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Accessories.AccessSheathController
+  scope: {fileID: 1079583821}
+  basket: {fileID: 1079583823}
+  guidewire: {fileID: 1079583828}
+  settings:
+    guidewireDiameterM: 0.0009
+    guidewireAdvanceSpeed: 0.06
+    guidewireCanEnterCalyx: 1
+    sheathOuterDiameterM: 0.0042
+    sheathInnerDiameterM: 0.0036
+    scopeOuterDiameterM: 0.0028
+    sheathExtractionMarginM: 0.0004
+    sheathHubShortfallM: 0.02
+    stentDiameterM: 0.002
+    stentCurlRadiusM: 0.0055
+    stentMaxScopeDepthM: 0.01
+    minPumpPressureCmH2O: 20
+    maxPumpPressureCmH2O: 200
+    defaultPumpPressureCmH2O: 60
+    pressureStepCmH2O: 20
+  toggleKey: 22
+  inputEnabled: 1
+  requireGuidewireForSheath: 0
+--- !u!114 &1079583828
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f95de086f4bea142bb56097be29939b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Accessories.GuidewireController
+  scope: {fileID: 1079583821}
+  settings:
+    guidewireDiameterM: 0.0009
+    guidewireAdvanceSpeed: 0.06
+    guidewireCanEnterCalyx: 1
+    sheathOuterDiameterM: 0.0042
+    sheathInnerDiameterM: 0.0036
+    scopeOuterDiameterM: 0.0028
+    sheathExtractionMarginM: 0.0004
+    sheathHubShortfallM: 0.02
+    stentDiameterM: 0.002
+    stentCurlRadiusM: 0.0055
+    stentMaxScopeDepthM: 0.01
+    minPumpPressureCmH2O: 20
+    maxPumpPressureCmH2O: 200
+    defaultPumpPressureCmH2O: 60
+    pressureStepCmH2O: 20
+  toggleKey: 25
+  inputEnabled: 1
+--- !u!114 &1079583829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c4e2ae93cb6a6e4d80682597eef813a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Accessories.InstrumentKit
+  settings:
+    guidewireDiameterM: 0.0009
+    guidewireAdvanceSpeed: 0.06
+    guidewireCanEnterCalyx: 1
+    sheathOuterDiameterM: 0.0042
+    sheathInnerDiameterM: 0.0036
+    scopeOuterDiameterM: 0.0028
+    sheathExtractionMarginM: 0.0004
+    sheathHubShortfallM: 0.02
+    stentDiameterM: 0.002
+    stentCurlRadiusM: 0.0055
+    stentMaxScopeDepthM: 0.01
+    minPumpPressureCmH2O: 20
+    maxPumpPressureCmH2O: 200
+    defaultPumpPressureCmH2O: 60
+    pressureStepCmH2O: 20
+  requireGuidewireForSheath: 0
+  requireScopeWithdrawnForStent: 0
+  scope: {fileID: 1079583821}
+  basket: {fileID: 1079583823}
+  guidewire: {fileID: 1079583828}
+  accessSheath: {fileID: 1079583827}
+  djStent: {fileID: 1079583826}
+  irrigation: {fileID: 1079583825}
 --- !u!1 &1157898230
 GameObject:
   m_ObjectHideFlags: 0

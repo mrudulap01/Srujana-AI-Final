@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using SurgiTwin.Core;
 using SurgiTwin.Integration;
+using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Core;
 using SurgiTwin.Simulation.Fragmentation;
@@ -61,6 +62,7 @@ namespace SurgiTwin.Surgical
         private LaserMachine hookedLaser;
         private FragmentManager hookedFragments;
         private BasketController hookedBasket;
+        private InstrumentKit hookedKit;
         private bool hasInitialPose;
         private float lastRecordedDepth;
         private float lastRecordedArticulation;
@@ -82,6 +84,7 @@ namespace SurgiTwin.Surgical
         public bool IsOfflineMode => isOfflineMode;
         public string OfflineLogPath => offlineJsonlPath;
         public int RecordedEventCount { get; private set; }
+        public int LocalOnlyEventCount { get; private set; }
         public bool IsSessionEnded => sessionEnded;
         public string LastError { get; private set; } = string.Empty;
 
@@ -214,6 +217,8 @@ namespace SurgiTwin.Surgical
             if (scope != null)
             {
                 HookScope(scope);
+                InstrumentKit kit = scope.GetComponent<InstrumentKit>();
+                if (kit != null) HookInstrumentKit(kit);
             }
             if (laser != null)
             {
@@ -260,12 +265,38 @@ namespace SurgiTwin.Surgical
             Debug.Log($"SimulationSessionRecorder: Hooked BasketController '{basket.name}'.");
         }
 
+        public void HookInstrumentKit(InstrumentKit kit)
+        {
+            UnhookInstrumentKit();
+            if (kit == null) return;
+            hookedKit = kit;
+            hookedKit.LocalTelemetryEmitted += HandleLocalOnlyTelemetry;
+        }
+
+        private void HandleLocalOnlyTelemetry(string eventType, string instrumentId, Vector3 pos, Dictionary<string, object> parameters)
+        {
+            if (sessionEnded || string.IsNullOrEmpty(eventType)) return;
+            EnsureOfflineSessionId();
+            var evt = new ContractEventDto
+            {
+                session_id = activeSessionId,
+                event_type = eventType,
+                timestamp = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                instrument_id = instrumentId,
+                position = new[] { pos.x, pos.y, pos.z },
+                event_parameters = parameters ?? new Dictionary<string, object>()
+            };
+            LocalOnlyEventCount++;
+            WriteEventsToJsonLines(new[] { evt });
+        }
+
         private void UnhookAll()
         {
             UnhookScope();
             UnhookLaser();
             UnhookFragments();
             UnhookBasket();
+            UnhookInstrumentKit();
         }
 
         private void UnhookScope()
@@ -306,6 +337,15 @@ namespace SurgiTwin.Surgical
                 hookedBasket.FragmentCaptured -= HandleFragmentCaptured;
                 hookedBasket.FragmentRetrieved -= HandleFragmentRetrieved;
                 hookedBasket = null;
+            }
+        }
+
+        private void UnhookInstrumentKit()
+        {
+            if (hookedKit != null)
+            {
+                hookedKit.LocalTelemetryEmitted -= HandleLocalOnlyTelemetry;
+                hookedKit = null;
             }
         }
 

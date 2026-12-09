@@ -545,6 +545,7 @@ MonoBehaviour:
   maxHeld: 4
   maxExtractableSizeM: 0.003
   extractionDepthM: 0.01
+  forgivingCapture: 1
   swapKey: 16
   extendKey: 19
   retractKey: 31
@@ -552,6 +553,7 @@ MonoBehaviour:
   closeKey: 20
   inputEnabled: 1
   showPanel: 1
+  debugLog: 0
 --- !u!1 &2049168879
 GameObject:
   m_ObjectHideFlags: 0
