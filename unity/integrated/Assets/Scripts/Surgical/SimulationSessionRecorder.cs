@@ -13,6 +13,7 @@ using SurgiTwin.Simulation.Core;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
+using SurgiTwin.Simulation.Replay;
 using TMPro;
 using UnityEngine;
 
@@ -94,6 +95,7 @@ namespace SurgiTwin.Surgical
 
         private async void Start()
         {
+            SessionReplayer.ExternalLiveSessionCheck = () => this != null && !sessionEnded && isActiveAndEnabled;
             if (backendClient == null)
             {
                 backendClient = FindFirstObjectByType<BackendClient>();
@@ -146,6 +148,7 @@ namespace SurgiTwin.Surgical
 
         private void OnDestroy()
         {
+            SessionReplayer.ExternalLiveSessionCheck = null;
             UnhookAll();
             FinalizeSessionSyncOrAsync();
         }
