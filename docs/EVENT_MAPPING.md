@@ -53,3 +53,9 @@ Events below are emitted locally by `InstrumentKit` and logged only to the local
 | `FluidSimulationManager.TemperatureWarningChanged` | `temperature_warning` | `fluid_model` | `temp_rise_k`, `simulated` |
 
 Local fluid session summary metrics are written at session end to `fluid_metrics_<sessionId>.json` (`max_intrarenal_pressure_mmhg`, `time_above_pressure_threshold_s`, `max_fluid_temperature_rise_k`, `min_visibility`, `mean_flow_ml_min`).
+
+## Phase 5–8 Archive, Overflow & Validation Additions
+
+- **`SessionRecorder` Local JSON (`F9` / FR-069 & FR-070 Replay):** Records timestamped scope tip trajectory (`MovementTracker` segmented moves), discrete M4 events, and local fluid metrics strictly to local JSON (`writeLocalOnly = true`), readable offline by `SessionReplayer`. Never posts duplicate events to Member 1's backend (`SimulationSessionRecorder` remains the single backend client).
+- **`FragmentManager` Overflow Dust (`AddOverflowAsDust`):** When fragments exceed `FragmentManager.maxFragments` (default `150`), excess tiny child pieces are converted into dust (`DustCreated`) to keep local mass accounting exact within `0.01%`.
+- **Uncalibrated Tagging (`ValidationStatus.json`):** All exported metrics and PDF/local outputs remain tagged `"uncalibrated"` / `"simulated, uncalibrated"` until human validation sign-off per `docs/VALIDATION_PLAN.md`.

@@ -384,17 +384,35 @@ namespace SurgiTwin.Surgical
 
                     if (basket != null && !HasExtractableFragment(fm, basket.maxExtractableSizeM))
                     {
-                        float extraEnd = Time.realtimeSinceStartup + 8f;
+                        float extraEnd = Time.realtimeSinceStartup + 14f;
                         while (Time.realtimeSinceStartup < extraEnd && !HasExtractableFragment(fm, basket.maxExtractableSizeM))
                         {
-                            StoneBody targetFrag = FindSmallestLiveFragment(fm);
+                            Vector3 chanOrigin = sc.tip.TransformPoint(laser.channelOffset);
+                            StoneBody targetFrag = FindBestLaserTarget(fm, chanOrigin, laser.fibreMaxExtension + 0.0015f);
+                            bool needAdvance = false, needRetract = false;
                             if (targetFrag != null)
                             {
-                                AimTipAtPoint(sc, targetFrag.transform.position);
-                                float distToFrag = Vector3.Distance(sc.tip.TransformPoint(laser.channelOffset), targetFrag.transform.position);
-                                laser.SetFibreExtension(Mathf.Clamp(distToFrag - 0.0005f, laser.fibreMinVisible, laser.fibreMaxExtension));
+                                Collider col = targetFrag.GetComponent<Collider>();
+                                Vector3 aimPt = col != null ? col.ClosestPoint(chanOrigin) : targetFrag.transform.position;
+                                AimChannelAtPoint(sc, laser.channelOffset, aimPt);
+                                chanOrigin = sc.tip.TransformPoint(laser.channelOffset);
+                                float distToSurface = Vector3.Distance(chanOrigin, aimPt);
+                                if (distToSurface > laser.fibreMaxExtension + 0.001f)
+                                {
+                                    // Keep fibre retracted while closing distance so FragmentPusher does not punt the piece away.
+                                    laser.SetFibreExtension(laser.fibreMinVisible);
+                                    float along = Vector3.Dot(aimPt - sc.tip.position, sc.tip.forward);
+                                    if (along >= 0f && sc.Depth < sc.MaxDepth - 0.001f) needAdvance = true;
+                                    else if (along < 0f && sc.Depth > sc.minDepth + 0.005f) needRetract = true;
+                                }
+                                else
+                                {
+                                    laser.SetFibreExtension(Mathf.Clamp(distToSurface - 0.0005f, laser.fibreMinVisible, laser.fibreMaxExtension));
+                                }
                             }
-                            QueueKeys(Key.F);
+                            if (needAdvance) QueueKeys(Key.W);
+                            else if (needRetract) QueueKeys(Key.S);
+                            else QueueKeys(Key.F);
                             yield return null;
                         }
                         QueueKeys();
@@ -427,13 +445,22 @@ namespace SurgiTwin.Surgical
                         Debug.Log($"[SmokeDriver] Target fragment for basket: {(frag != null ? $"{frag.name} size={frag.MaxExtentM * 1000f:F2}mm" : "null")}");
                         if (frag != null && basket.IsBasketActive)
                         {
-                            tLimit = Time.realtimeSinceStartup + 4f;
+                            tLimit = Time.realtimeSinceStartup + 5f;
                             while (Time.realtimeSinceStartup < tLimit && (basket.Openness < 0.5f || basket.InsideCount == 0))
                             {
-                                AimTipAtPoint(sc, frag.transform.position);
-                                float dist = Vector3.Distance(sc.tip.TransformPoint(basket.channelOffset), frag.transform.position);
+                                Vector3 chanOrigin = sc.tip.TransformPoint(basket.channelOffset);
+                                AimChannelAtPoint(sc, basket.channelOffset, frag.transform.position);
+                                chanOrigin = sc.tip.TransformPoint(basket.channelOffset);
+                                float dist = Vector3.Distance(chanOrigin, frag.transform.position);
                                 float desiredExt = Mathf.Clamp(dist - basket.cageLength * 0.45f, 0f, basket.maxExtension);
-                                if (basket.Extension < desiredExt - 0.0005f) QueueKeys(Key.R, Key.E);
+                                bool outOfReach = dist > basket.maxExtension + basket.cageLength * 0.7f;
+                                if (outOfReach)
+                                {
+                                    float along = Vector3.Dot(frag.transform.position - sc.tip.position, sc.tip.forward);
+                                    if (along >= 0f && sc.Depth < sc.MaxDepth - 0.001f) QueueKeys(Key.W);
+                                    else QueueKeys(Key.S);
+                                }
+                                else if (basket.Extension < desiredExt - 0.0005f) QueueKeys(Key.R, Key.E);
                                 else if (basket.Extension > desiredExt + 0.0005f) QueueKeys(Key.R, Key.Q);
                                 else QueueKeys(Key.R);
                                 yield return null;
@@ -463,6 +490,11 @@ namespace SurgiTwin.Surgical
                         c7 = basket.RetrievedCount >= 1;
                         c7Detail = $"basketActive={basket.IsBasketActive}, held={basket.HeldCount}, retrieved={basket.RetrievedCount}, vol={basket.RetrievedVolumeMm3:F2}mm3";
                         Debug.Log($"[SmokeDriver] Check 7: {c7} ({c7Detail})");
+                        if (!c7 && frag != null)
+                        {
+                            float endDist = Vector3.Distance(sc.tip.TransformPoint(basket.channelOffset), frag.transform.position);
+                            Debug.Log($"[SmokeDriver] Check 7 diag: fragDist={endDist * 1000f:F2}mm, open={basket.Openness:F2}, ext={basket.Extension * 1000f:F2}mm, inside={basket.InsideCount}, scopeDepth={sc.Depth:F4}/{sc.MaxDepth:F4}");
+                        }
                     }
                 }
 
@@ -564,6 +596,30 @@ namespace SurgiTwin.Surgical
             return false;
         }
 
+        private static StoneBody FindBestLaserTarget(FragmentManager fm, Vector3 originWorld, float maxReachM)
+        {
+            if (fm == null) return null;
+            StoneBody bestReachable = null;
+            float bestReachableSize = float.MaxValue;
+            StoneBody closestAny = null;
+            float closestDist = float.MaxValue;
+
+            foreach (StoneBody b in fm.Bodies)
+            {
+                if (b == null || !b.isFragment || b.IsRetrieved) continue;
+                Collider col = b.GetComponent<Collider>();
+                Vector3 pt = col != null ? col.ClosestPoint(originWorld) : b.transform.position;
+                float d = Vector3.Distance(originWorld, pt);
+                if (d < closestDist) { closestDist = d; closestAny = b; }
+                if (d <= maxReachM && b.MaxExtentM < bestReachableSize)
+                {
+                    bestReachableSize = b.MaxExtentM;
+                    bestReachable = b;
+                }
+            }
+            return bestReachable != null ? bestReachable : closestAny;
+        }
+
         private static StoneBody FindSmallestLiveFragment(FragmentManager fm)
         {
             if (fm == null) return null;
@@ -586,6 +642,18 @@ namespace SurgiTwin.Surgical
             Vector3 dir = (worldTarget - sc.tip.position);
             if (dir.sqrMagnitude > 1e-10f)
             {
+                sc.tip.rotation = Quaternion.LookRotation(dir.normalized, sc.tip.up);
+            }
+        }
+
+        private static void AimChannelAtPoint(ScopeController sc, Vector3 channelOffsetLocal, Vector3 worldTarget)
+        {
+            if (sc == null || sc.tip == null) return;
+            for (int iter = 0; iter < 3; iter++)
+            {
+                Vector3 ch = sc.tip.TransformPoint(channelOffsetLocal);
+                Vector3 dir = worldTarget - ch;
+                if (dir.sqrMagnitude <= 1e-10f) break;
                 sc.tip.rotation = Quaternion.LookRotation(dir.normalized, sc.tip.up);
             }
         }
