@@ -22,17 +22,15 @@ namespace SurgiTwin.Simulation.Fragmentation
         public int VoxelCount { get { return voxels == null ? 0 : voxels.Count; } }
         public float VolumeMm3 { get { return voxels == null ? 0f : grid.VolumeM3(voxels.Count) * 1e9f; } }
 
-        /// <summary>Longest side of the piece (m), from its mesh bounds.</summary>
+        /// <summary>Longest rotation-independent extent of the piece (m), from twice the max vertex radius around bounds centre.</summary>
         public float MaxExtentM
         {
-            get
-            {
-                if (mf == null) mf = GetComponent<MeshFilter>();
-                if (mf == null || mf.sharedMesh == null) return 0f;
-                Vector3 s = mf.sharedMesh.bounds.size;
-                return Mathf.Max(s.x, Mathf.Max(s.y, s.z));
-            }
+            get { return ComputeMaxExtentM(); }
         }
+
+        Mesh cachedExtentMesh;
+        Vector3 cachedExtentScale;
+        float cachedMaxExtentM;
 
         VoxelGrid grid;
         HashSet<int> voxels;
@@ -58,6 +56,40 @@ namespace SurgiTwin.Simulation.Fragmentation
             if (mf == null) mf = GetComponent<MeshFilter>();
             if (mr == null) mr = GetComponent<MeshRenderer>();
             if (col == null) col = GetComponent<MeshCollider>();
+            ComputeMaxExtentM();
+        }
+
+        float ComputeMaxExtentM()
+        {
+            if (mf == null) mf = GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null) return 0f;
+            Mesh m = mf.sharedMesh;
+            Vector3 ls = transform.lossyScale;
+            if (m == cachedExtentMesh && (ls - cachedExtentScale).sqrMagnitude < 1e-12f)
+            {
+                return cachedMaxExtentM;
+            }
+            Vector3[] verts = m.vertices;
+            if (verts == null || verts.Length == 0)
+            {
+                Vector3 s = Vector3.Scale(m.bounds.size, new Vector3(Mathf.Abs(ls.x), Mathf.Abs(ls.y), Mathf.Abs(ls.z)));
+                cachedExtentMesh = m;
+                cachedExtentScale = ls;
+                cachedMaxExtentM = Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+                return cachedMaxExtentM;
+            }
+            Vector3 centre = m.bounds.center;
+            float maxSq = 0f;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 d = Vector3.Scale(verts[i] - centre, ls);
+                float sq = d.sqrMagnitude;
+                if (sq > maxSq) maxSq = sq;
+            }
+            cachedExtentMesh = m;
+            cachedExtentScale = ls;
+            cachedMaxExtentM = 2f * Mathf.Sqrt(maxSq);
+            return cachedMaxExtentM;
         }
 
         // ---------------------------------------------------------------- start-up
@@ -390,9 +422,11 @@ namespace SurgiTwin.Simulation.Fragmentation
             Mesh m = grid.BuildMesh(voxels, frameOrigin, name);
             if (ownMesh != null) Destroy(ownMesh);
             ownMesh = m;
+            cachedExtentMesh = null;
             mf.sharedMesh = m;
             col.sharedMesh = null;
             col.sharedMesh = m;
+            ComputeMaxExtentM();
 
             Rigidbody rb = GetComponent<Rigidbody>();
             if (rb != null && !rb.isKinematic)

@@ -42,6 +42,7 @@ namespace SurgiTwin.Simulation.Basket
         public int maxHeld = 4;
         public float maxExtractableSizeM = 0.003f;  // largest piece that fits out through the sheath / ureter
         public float extractionDepthM = 0.010f;     // scope depth at which pieces leave the patient
+        public bool forgivingCapture = true;        // a piece that fits the fully open cage can be gripped by closing
 
         [Header("Keys")]
         public Key swapKey = Key.B;
@@ -53,6 +54,7 @@ namespace SurgiTwin.Simulation.Basket
         [Header("Misc")]
         public bool inputEnabled = true;
         public bool showPanel = true;
+        public bool debugLog = false;
 
         // ---- events (the session recorder subscribes) ----
         public event Action<bool> ChannelSwapped;                 // true = basket now in the channel
@@ -92,8 +94,11 @@ namespace SurgiTwin.Simulation.Basket
         readonly List<Held> held = new List<Held>();
         HashSet<StoneBody> insidePrev = new HashSet<StoneBody>();
         HashSet<StoneBody> insideNow = new HashSet<StoneBody>();
+        readonly Dictionary<StoneBody, float> lastInsideU = new Dictionary<StoneBody, float>();
+        readonly List<StoneBody> staleUKeys = new List<StoneBody>();
         readonly Collider[] colBuf = new Collider[64];
         readonly RaycastHit[] rayBuf = new RaycastHit[8];
+        float nextDebugLogTime;
 
         LineRenderer sheath, hintLine;
         LineRenderer[] wires;
@@ -214,14 +219,15 @@ namespace SurgiTwin.Simulation.Basket
         // ------------------------------------------------------------------
         float ComputeOpenLimit()
         {
-            Vector3 c = Origin + Dir * (Extension + CageLengthM * 0.5f);
+            float Lfull = Mathf.Max(cageLength, 1e-4f);
+            Vector3 c = Origin + Dir * (Extension + Lfull * 0.5f);
             float cap = 1f;
             for (int i = 0; i < 8; i++)
             {
                 if (!Physics.CheckSphere(c, MaxRadius * cap, wallMask, QueryTriggerInteraction.Ignore)) break;
                 cap *= 0.8f;            // the lumen is too narrow for this size: try a smaller opening
             }
-            return cap;
+            return Mathf.Max(minGripOpenness + 0.1f, cap);
         }
 
         float MinOpenness()
@@ -264,12 +270,25 @@ namespace SurgiTwin.Simulation.Basket
             return Mathf.Abs(mm).ToString("F1") + " mm " + (mm >= 0f ? pos : neg);
         }
 
+        static float ProfileAt(float u)
+        {
+            float t = 2f * u - 1f;
+            return Mathf.Sqrt(Mathf.Max(0f, 1f - t * t));
+        }
+
+        void LogCaptureDecision(string msg)
+        {
+            if (!debugLog || Time.time < nextDebugLogTime) return;
+            nextDebugLogTime = Time.time + 0.25f;
+            Debug.Log("[BasketCapture] " + msg);
+        }
+
         void EvaluateCapture(bool closing)
         {
             insideNow.Clear();
             hasHint = false;
 
-            float L = CageLengthM;
+            float L = Mathf.Max(cageLength, 1e-4f); // candidate zone uses FULL cage length independent of Openness
             float Rmax = MaxRadius;
             Vector3 O = Origin;
             Vector3 D = Dir;
@@ -288,12 +307,13 @@ namespace SurgiTwin.Simulation.Basket
                 float size = b.MaxExtentM;
                 Vector3 rel = b.transform.position - O;
                 float a = Vector3.Dot(rel, D);
-                float u = (a - Extension) / Mathf.Max(L, 1e-4f);
+                float u = (a - Extension) / L;
                 float rho = (rel - D * a).magnitude;
                 float contact = rho + 0.5f * size;                    // radius at which the wires touch it
-                float t = 2f * u - 1f;
-                float prof = Mathf.Sqrt(Mathf.Max(0f, 1f - t * t));   // cage radius profile along its length
+                float prof = ProfileAt(u);                            // cage radius profile along its full length
                 float cageR = Rmax * Openness * prof;
+                float openMaxR = Rmax * prof;
+                float fitTol = forgivingCapture ? wallToleranceM : 0f;
 
                 string why;
                 bool fits = false, inside = false;
@@ -301,15 +321,39 @@ namespace SurgiTwin.Simulation.Basket
                 else if (u < 0.05f) why = "behind the cage - retract the basket (Q)";
                 else if (u > 0.98f) why = "beyond the cage end - extend the basket (E)";
                 else if (prof < 0.35f) why = "at the very end of the cage";
-                else if (contact > Rmax * prof)
+                else if (0.5f * size > openMaxR || contact > openMaxR + fitTol)
                     why = "too big or off-centre: needs " + (contact * 1000f).ToString("F1") + " mm radius, basket max " +
-                          (Rmax * prof * 1000f).ToString("F1") + " mm - laser it smaller";
+                          (openMaxR * 1000f).ToString("F1") + " mm - laser it smaller";
                 else
                 {
                     fits = true;
-                    if (Openness < minGripOpenness) why = "open the basket (R)";
-                    else if (contact < cageR + wallToleranceM) { inside = true; why = "INSIDE - hold F to grip"; }
-                    else why = "outside the wires by " + ((contact - cageR) * 1000f).ToString("F1") + " mm - open more (R) or centre it";
+                    bool wasInside = insidePrev.Contains(b);
+                    float u0 = lastInsideU.TryGetValue(b, out float rememberedU) ? rememberedU : u;
+                    float prof0 = ProfileAt(u0);
+                    float maxR0 = Mathf.Max(Rmax * prof0, 1e-5f);
+                    float neededOpenness = contact / maxR0;
+                    float tol = wallToleranceM / maxR0;
+                    bool wiresReached = Openness <= neededOpenness + tol;
+
+                    if (Openness < minGripOpenness && !(forgivingCapture && closing && wasInside))
+                    {
+                        why = "open the basket (R)";
+                    }
+                    else if (closing && wasInside && wiresReached && held.Count < maxHeld)
+                    {
+                        why = "GRIPPED";
+                        Grip(b, Openness, size);
+                        if (debugLog) Debug.Log($"[BasketCapture] GRIP {b.name} size={size * 1000f:F2}mm u={u:F2} u0={u0:F2} Open={Openness:F2} need={neededOpenness:F2} tol={tol:F2}");
+                    }
+                    else if (contact < cageR + wallToleranceM || (forgivingCapture && Openness >= minGripOpenness && (!closing || !wiresReached)))
+                    {
+                        inside = true;
+                        why = "INSIDE - hold F to grip";
+                    }
+                    else
+                    {
+                        why = "outside the wires by " + ((contact - cageR) * 1000f).ToString("F1") + " mm - open more (R) or centre it";
+                    }
                 }
 
                 float dd = (b.transform.position - centre).sqrMagnitude;
@@ -320,11 +364,27 @@ namespace SurgiTwin.Simulation.Basket
                     nearestWhy = why;
                 }
 
-                if (!fits) continue;
+                if (!fits)
+                {
+                    LogCaptureDecision($"{b.name} rejected: {why} (size={size * 1000f:F2}mm u={u:F2} rho={rho * 1000f:F2}mm)");
+                    continue;
+                }
 
-                if (inside) insideNow.Add(b);
-                else if (closing && insidePrev.Contains(b) && held.Count < maxHeld)
-                    Grip(b, Openness, size);        // the closing wires reached it: grip
+                if (inside)
+                {
+                    insideNow.Add(b);
+                    lastInsideU[b] = u;
+                }
+            }
+
+            if (lastInsideU.Count > 0)
+            {
+                staleUKeys.Clear();
+                foreach (StoneBody key in lastInsideU.Keys)
+                {
+                    if (key == null || !insideNow.Contains(key)) staleUKeys.Add(key);
+                }
+                for (int i = 0; i < staleUKeys.Count; i++) lastInsideU.Remove(staleUKeys[i]);
             }
 
             if (nearest != null)
@@ -341,6 +401,53 @@ namespace SurgiTwin.Simulation.Basket
             HashSet<StoneBody> tmp = insidePrev;
             insidePrev = insideNow;
             insideNow = tmp;
+        }
+
+        [ContextMenu("Debug: Spawn Test Fragment In Cage")]
+        public void DebugSpawnTestFragmentInCage()
+        {
+            if (!Application.isPlaying || scope == null || scope.tip == null) return;
+            const float radiusM = 0.0018f;
+            const float diamM = radiusM * 2f;
+
+            GameObject prim = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Mesh src = UnityEngine.Object.Instantiate(prim.GetComponent<MeshFilter>().sharedMesh);
+            Vector3[] verts = src.vertices;
+            for (int i = 0; i < verts.Length; i++) verts[i] *= diamM;
+            src.vertices = verts;
+            src.RecalculateBounds();
+            MeshRenderer primMr = prim.GetComponent<MeshRenderer>();
+            Material mat = primMr != null ? primMr.sharedMaterial : null;
+            UnityEngine.Object.Destroy(prim);
+
+            FragmentManager fm = FragmentManager.Instance;
+            float targetVolM3 = (4f / 3f) * Mathf.PI * radiusM * radiusM * radiusM;
+            HashSet<int> filled;
+            VoxelGrid g = VoxelGrid.Voxelize(src, 10, targetVolM3, out filled);
+            UnityEngine.Object.Destroy(src);
+
+            Vector3 spawnPos = Origin + Dir * (Extension + cageLength * 0.5f);
+            var go = new GameObject("DebugCageFrag_" + fm.NextSerial().ToString("D3"));
+            go.transform.SetParent(fm.Root, false);
+            go.transform.position = spawnPos;
+            int fragLayer = LayerMask.NameToLayer("Fragment");
+            go.layer = fragLayer >= 0 ? fragLayer : 0;
+            go.AddComponent<MeshFilter>();
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            go.AddComponent<MeshCollider>().convex = true;
+
+            Rigidbody rb = go.AddComponent<Rigidbody>();
+            rb.useGravity = false;
+            rb.sleepThreshold = 1e-9f;
+            rb.linearDamping = fm.settings.linearDamping;
+            rb.angularDamping = fm.settings.angularDamping;
+            rb.maxDepenetrationVelocity = 0.02f;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            StoneBody body = go.AddComponent<StoneBody>();
+            body.InitFragment(g, filled, g.Centroid(filled), "debug", 0f,
+                new System.Random(fm.settings.randomSeed + fm.NextSerial() * 7919));
+            if (debugLog) Debug.Log($"[BasketCapture] Spawned debug 1.8 mm radius fragment '{go.name}' inside cage.");
         }
 
         void Grip(StoneBody b, float gripOpenness, float size)
