@@ -1,0 +1,6 @@
+{
+  "status": "uncalibrated",
+  "display_label": "simulated, uncalibrated",
+  "human_signoff_required": true,
+  "notes": "UNCALIBRATED placeholder status. Only a human reviewer may change 'status' after completing docs/VALIDATION_PLAN.md protocols."
+}
