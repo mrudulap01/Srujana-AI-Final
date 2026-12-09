@@ -49,3 +49,7 @@ Events below are emitted locally by `InstrumentKit` and logged only to the local
 | `AccessSheathController.AccessoryRemoved` | `sheath_removal` | `access_sheath` | *(none)* |
 | `DJStentController.AccessoryPlaced` | `stent_placement` | `dj_stent` | `diameter_mm` |
 | `IrrigationSystem.IrrigationChanged` | `irrigation_change` | `irrigation` | `pump_on`, `pressure_cmh2o` |
+| `FluidSimulationManager.PressureWarningChanged` | `pressure_warning` | `fluid_model` | `pressure_mmhg`, `simulated` |
+| `FluidSimulationManager.TemperatureWarningChanged` | `temperature_warning` | `fluid_model` | `temp_rise_k`, `simulated` |
+
+Local fluid session summary metrics are written at session end to `fluid_metrics_<sessionId>.json` (`max_intrarenal_pressure_mmhg`, `time_above_pressure_threshold_s`, `max_fluid_temperature_rise_k`, `min_visibility`, `mean_flow_ml_min`).

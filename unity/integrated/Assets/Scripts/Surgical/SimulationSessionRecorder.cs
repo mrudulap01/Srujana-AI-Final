@@ -8,6 +8,7 @@ using SurgiTwin.Core;
 using SurgiTwin.Integration;
 using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Core;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
@@ -63,6 +64,7 @@ namespace SurgiTwin.Surgical
         private FragmentManager hookedFragments;
         private BasketController hookedBasket;
         private InstrumentKit hookedKit;
+        private FluidSimulationManager hookedFluid;
         private bool hasInitialPose;
         private float lastRecordedDepth;
         private float lastRecordedArticulation;
@@ -219,6 +221,8 @@ namespace SurgiTwin.Surgical
                 HookScope(scope);
                 InstrumentKit kit = scope.GetComponent<InstrumentKit>();
                 if (kit != null) HookInstrumentKit(kit);
+                FluidSimulationManager fluid = scope.GetComponent<FluidSimulationManager>();
+                if (fluid != null) HookFluidSimulation(fluid);
             }
             if (laser != null)
             {
@@ -273,6 +277,14 @@ namespace SurgiTwin.Surgical
             hookedKit.LocalTelemetryEmitted += HandleLocalOnlyTelemetry;
         }
 
+        public void HookFluidSimulation(FluidSimulationManager fluid)
+        {
+            UnhookFluidSimulation();
+            if (fluid == null) return;
+            hookedFluid = fluid;
+            hookedFluid.LocalTelemetryEmitted += HandleLocalOnlyTelemetry;
+        }
+
         private void HandleLocalOnlyTelemetry(string eventType, string instrumentId, Vector3 pos, Dictionary<string, object> parameters)
         {
             if (sessionEnded || string.IsNullOrEmpty(eventType)) return;
@@ -297,6 +309,7 @@ namespace SurgiTwin.Surgical
             UnhookFragments();
             UnhookBasket();
             UnhookInstrumentKit();
+            UnhookFluidSimulation();
         }
 
         private void UnhookScope()
@@ -346,6 +359,15 @@ namespace SurgiTwin.Surgical
             {
                 hookedKit.LocalTelemetryEmitted -= HandleLocalOnlyTelemetry;
                 hookedKit = null;
+            }
+        }
+
+        private void UnhookFluidSimulation()
+        {
+            if (hookedFluid != null)
+            {
+                hookedFluid.LocalTelemetryEmitted -= HandleLocalOnlyTelemetry;
+                hookedFluid = null;
             }
         }
 
@@ -621,6 +643,7 @@ namespace SurgiTwin.Surgical
             }
 
             sessionEnded = true;
+            WriteLocalFluidSummary();
 
             if (buffer.Count > 0)
             {
@@ -659,6 +682,7 @@ namespace SurgiTwin.Surgical
             }
 
             sessionEnded = true;
+            WriteLocalFluidSummary();
 
             if (buffer.Count > 0)
             {
@@ -689,6 +713,24 @@ namespace SurgiTwin.Surgical
 
             OnSessionStateChanged?.Invoke();
             return false;
+        }
+
+        private void WriteLocalFluidSummary()
+        {
+            if (hookedFluid == null) return;
+            EnsureOfflineSessionId();
+            string summaryPath = Path.Combine(Application.persistentDataPath, $"fluid_metrics_{activeSessionId}.json");
+            try
+            {
+                var payload = hookedFluid.BuildSessionResultsDictionary();
+                payload["session_id"] = activeSessionId;
+                payload["simulated"] = true;
+                File.WriteAllText(summaryPath, JsonConvert.SerializeObject(payload, Formatting.Indented));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"SimulationSessionRecorder: Failed to write local fluid metrics '{summaryPath}': {ex.Message}");
+            }
         }
 
         private void SwitchToOfflineMode(string reason)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
@@ -433,9 +434,12 @@ namespace SurgiTwin.Surgical
                     float gwCm = kit.guidewire != null ? kit.guidewire.Depth * 100f : 0f;
                     float shCm = kit.accessSheath != null ? kit.accessSheath.PlacedDepthM * 100f : 0f;
                     float pres = kit.irrigation != null ? kit.irrigation.PumpPressureCmH2O : 0f;
+                    FluidSimulationManager fluid = sc.GetComponent<FluidSimulationManager>();
+                    string fluidLine = fluid == null ? ""
+                        : $"\nFluid (sim): Pir {fluid.IntrarenalPressureMmHg:F1} mmHg{(fluid.IsPressureWarningActive ? " [HIGH P]" : "")} | Flow {fluid.OutflowMlMin:F1} mL/min | dT +{fluid.FluidTemperatureRiseK:F2} K{(fluid.IsTemperatureWarningActive ? " [HIGH T]" : "")} | Vis {fluid.OpticalVisibility * 100f:F0}%";
                     accessoriesTelemetryText.text =
                         $"Guidewire: {(gwOn ? $"{gwCm:F1} cm" : "out")}{(gwMode ? " [ACTIVE]" : "")} | Sheath: {(shOn ? $"{shCm:F1} cm" : "out")}\n" +
-                        $"DJ Stent: {(stOn ? "PLACED" : "none")} | Pump: {(pOn ? "ON" : "OFF")} @ {pres:F0} cmH2O (simulated)";
+                        $"DJ Stent: {(stOn ? "PLACED" : "none")} | Pump: {(pOn ? "ON" : "OFF")} @ {pres:F0} cmH2O (simulated){fluidLine}";
                 }
             }
         }

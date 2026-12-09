@@ -3126,6 +3126,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1079583825}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583830}
   m_SourcePrefab: {fileID: 100100000, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
 --- !u!1 &1079583819 stripped
 GameObject:
@@ -3375,6 +3378,47 @@ MonoBehaviour:
   accessSheath: {fileID: 1079583827}
   djStent: {fileID: 1079583826}
   irrigation: {fileID: 1079583825}
+--- !u!114 &1079583830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f69aa7d371c666418054ce64845d1ea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Fluid.FluidSimulationManager
+  simulationEnabled: 1
+  settings:
+    viscosityPaS: 0.00069
+    densityKgM3: 1000
+    specificHeatJPerKgK: 4180
+    workingChannelRadiusM: 0.0006
+    workingChannelLengthM: 0.65
+    scopeOuterRadiusM: 0.0014
+    defaultUreterRadiusM: 0.002
+    unsheathedMaxGapM: 0.00022
+    minClearanceGapM: 0.00012
+    ureterLengthM: 0.25
+    sheathedOutflowLengthM: 0.2
+    stentParallelResistancePaSPerM3: 150000000
+    atmosphericPressureCmH2O: 0
+    complianceM3PerPa: 5e-10
+    localVolumeM3: 0.000005
+    laserAbsorbedFraction: 0.7
+    minThermalFlowM3s: 0.00000005
+    visibilityAttenuationK: 500
+    pressureWarningThresholdMmHg: 30
+    pressureWarningHysteresisMmHg: 3
+    temperatureRiseWarningThresholdK: 6
+    temperatureWarningHysteresisK: 0.6
+    warningMinIntervalS: 2
+  scope: {fileID: 1079583821}
+  laser: {fileID: 1079583820}
+  basket: {fileID: 1079583823}
+  instrumentKit: {fileID: 1079583829}
 --- !u!1 &1157898230
 GameObject:
   m_ObjectHideFlags: 0

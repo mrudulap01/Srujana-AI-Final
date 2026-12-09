@@ -6,6 +6,7 @@ using SurgiTwin.Integration;
 using SurgiTwin.Patient;
 using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
@@ -141,6 +142,10 @@ namespace SurgiTwin.EditorTools
             InstrumentKit kit = scope.GetComponent<InstrumentKit>() ?? scope.gameObject.AddComponent<InstrumentKit>();
             kit.EnsureAccessories();
             EditorUtility.SetDirty(kit);
+
+            FluidSimulationManager fluid = scope.GetComponent<FluidSimulationManager>() ?? scope.gameObject.AddComponent<FluidSimulationManager>();
+            fluid.ResolveDependencies();
+            EditorUtility.SetDirty(fluid);
 
             // 4. Wire EndoscopeCameraRig to Scope Tip & Camera.main.
             EndoscopeCameraRig rig = FindInScene<EndoscopeCameraRig>(scene);
