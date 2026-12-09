@@ -1018,6 +1018,8 @@ MonoBehaviour:
     gravityDirection: {x: 0, y: 0, z: -1}
     effectiveGravity: 4.9
     escapeDistanceM: 0.25
+  maxFragments: 150
+  maxMeshRebuildsPerFrame: 4
   showHud: 0
 --- !u!4 &332490146
 Transform:
@@ -3129,6 +3131,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1079583830}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583831}
   m_SourcePrefab: {fileID: 100100000, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
 --- !u!1 &1079583819 stripped
 GameObject:
@@ -3419,6 +3424,22 @@ MonoBehaviour:
   laser: {fileID: 1079583820}
   basket: {fileID: 1079583823}
   instrumentKit: {fileID: 1079583829}
+--- !u!114 &1079583831
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8f4cca4b2aca0749a84ba2ce6d1b9fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Fragmentation.FragmentPusher
+  pushingEnabled: 1
+  maxPushPerStepM: 0.004
+  tipProbeRadiusM: 0.0018
+  capsuleMarginM: 0.0002
 --- !u!1 &1157898230
 GameObject:
   m_ObjectHideFlags: 0

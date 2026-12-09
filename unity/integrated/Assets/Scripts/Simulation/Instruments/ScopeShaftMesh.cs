@@ -21,6 +21,7 @@ namespace SurgiTwin.Simulation.Instruments
         public int BendRings { get { return Mathf.Max(2, bendRings); } }
 
         Mesh mesh;
+        Material ownMaterial;
         Vector3[] verts;
         int[] tris;
         int builtSides = -1, builtStraight = -1, builtBend = -1;
@@ -33,12 +34,14 @@ namespace SurgiTwin.Simulation.Instruments
                 var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
                 m.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.14f));
                 mr.sharedMaterial = m;
+                ownMaterial = m;
             }
         }
 
         void OnDestroy()
         {
             if (mesh != null) Destroy(mesh);
+            if (ownMaterial != null) Destroy(ownMaterial);
         }
 
         public void Rebuild(CenterlinePath path, float depth, float bendLength, float rollDeg,

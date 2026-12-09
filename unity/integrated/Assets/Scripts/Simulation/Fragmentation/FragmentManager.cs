@@ -27,6 +27,8 @@ namespace SurgiTwin.Simulation.Fragmentation
         static void ResetStatics() { instance = null; }
 
         public FragmentationSettings settings = new FragmentationSettings();
+        public int maxFragments = 150;
+        public int maxMeshRebuildsPerFrame = 4;
         public bool showHud = true;
 
         public event Action<StoneBody, StoneBody[]> BodySplit;   // parent, children
@@ -37,6 +39,9 @@ namespace SurgiTwin.Simulation.Fragmentation
         readonly List<StoneBody> bodies = new List<StoneBody>();
         Transform root;
         int serial;
+        int lastRebuildFrame = -1;
+        int rebuildsThisFrame;
+        bool loggedOverflow;
 
         public double InitialVolumeMm3 { get; private set; }
         public double DustVolumeMm3 { get; private set; }
@@ -102,6 +107,29 @@ namespace SurgiTwin.Simulation.Fragmentation
         }
 
         public void NotifyChanged() { if (Changed != null) Changed(); }
+
+        public bool TryConsumeRebuildSlot()
+        {
+            int frame = Time.frameCount;
+            if (frame != lastRebuildFrame)
+            {
+                lastRebuildFrame = frame;
+                rebuildsThisFrame = 0;
+            }
+            if (rebuildsThisFrame >= Mathf.Max(1, maxMeshRebuildsPerFrame)) return false;
+            rebuildsThisFrame++;
+            return true;
+        }
+
+        public void AddOverflowAsDust(float volumeM3, int droppedCount)
+        {
+            if (volumeM3 > 0f) AddDust(volumeM3);
+            if (!loggedOverflow)
+            {
+                loggedOverflow = true;
+                Debug.LogWarning($"FragmentManager: Fragment count cap ({maxFragments}) reached; {droppedCount} overflow piece(s) converted to dust (simulated).");
+            }
+        }
 
         public int FragmentCount
         {

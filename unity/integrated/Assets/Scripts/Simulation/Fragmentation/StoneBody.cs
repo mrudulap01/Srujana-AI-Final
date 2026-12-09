@@ -28,6 +28,8 @@ namespace SurgiTwin.Simulation.Fragmentation
             get { return ComputeMaxExtentM(); }
         }
 
+        public bool smoothDisplay = true;
+
         Mesh cachedExtentMesh;
         Vector3 cachedExtentScale;
         float cachedMaxExtentM;
@@ -39,6 +41,7 @@ namespace SurgiTwin.Simulation.Fragmentation
         MeshRenderer mr;
         MeshCollider col;
         Mesh ownMesh;
+        Mesh ownDisplayMesh;
         System.Random rng;
         float damageJ, ablationBudgetM3, nextRefresh;
         bool dirty, pendingSplit, registered;
@@ -61,9 +64,10 @@ namespace SurgiTwin.Simulation.Fragmentation
 
         float ComputeMaxExtentM()
         {
+            if (col == null) col = GetComponent<MeshCollider>();
             if (mf == null) mf = GetComponent<MeshFilter>();
-            if (mf == null || mf.sharedMesh == null) return 0f;
-            Mesh m = mf.sharedMesh;
+            Mesh m = col != null && col.sharedMesh != null ? col.sharedMesh : (mf != null ? mf.sharedMesh : null);
+            if (m == null) return 0f;
             Vector3 ls = transform.lossyScale;
             if (m == cachedExtentMesh && (ls - cachedExtentScale).sqrMagnitude < 1e-12f)
             {
@@ -146,6 +150,7 @@ namespace SurgiTwin.Simulation.Fragmentation
 
         void OnDestroy()
         {
+            if (ownDisplayMesh != null) Destroy(ownDisplayMesh);
             if (ownMesh != null) Destroy(ownMesh);
             if (registered && FragmentManager.Existing != null) FragmentManager.Existing.Unregister(this);
             registered = false;
@@ -316,7 +321,11 @@ namespace SurgiTwin.Simulation.Fragmentation
         void Update()
         {
             if (grid == null || IsRetrieved) return;
-            if ((dirty || pendingSplit) && Time.time >= nextRefresh) Refresh();
+            if ((dirty || pendingSplit) && Time.time >= nextRefresh)
+            {
+                if (!pendingSplit && !FragmentManager.Instance.TryConsumeRebuildSlot()) return;
+                Refresh();
+            }
         }
 
         void Refresh()
@@ -358,6 +367,25 @@ namespace SurgiTwin.Simulation.Fragmentation
         void SplitInto(List<HashSet<int>> kept)
         {
             FragmentManager fm = FragmentManager.Instance;
+            int existingFragments = fm.FragmentCount - (isFragment ? 1 : 0);
+            int allowedChildren = Mathf.Max(0, fm.maxFragments - existingFragments);
+            if (kept.Count > allowedChildren)
+            {
+                kept.Sort((a, b) => b.Count.CompareTo(a.Count));
+                int overflowVox = 0;
+                int overflowCount = kept.Count - allowedChildren;
+                for (int i = allowedChildren; i < kept.Count; i++) overflowVox += kept[i].Count;
+                if (overflowVox > 0) fm.AddOverflowAsDust((float)grid.VolumeM3(overflowVox), overflowCount);
+                kept.RemoveRange(allowedChildren, overflowCount);
+            }
+            if (kept.Count == 0) { Vanish(); return; }
+            if (kept.Count == 1)
+            {
+                voxels = kept[0];
+                RebuildMesh();
+                return;
+            }
+
             Vector3 parentCentre = transform.TransformPoint(grid.Centroid(voxels) - frameOrigin);
             Vector3 parentVel = Vector3.zero;
             Rigidbody prb = GetComponent<Rigidbody>();
@@ -419,13 +447,19 @@ namespace SurgiTwin.Simulation.Fragmentation
         // ---------------------------------------------------------------- mesh / mass
         void RebuildMesh()
         {
-            Mesh m = grid.BuildMesh(voxels, frameOrigin, name);
+            Mesh physicsMesh = grid.BuildMesh(voxels, frameOrigin, name);
+            Mesh displayMesh = smoothDisplay ? grid.BuildSmoothMesh(voxels, frameOrigin, name + "_Smooth") : physicsMesh;
+
+            if (mf != null) mf.sharedMesh = null;
+            if (col != null) col.sharedMesh = null;
+            if (ownDisplayMesh != null) Destroy(ownDisplayMesh);
             if (ownMesh != null) Destroy(ownMesh);
-            ownMesh = m;
+
+            ownMesh = physicsMesh;
+            ownDisplayMesh = smoothDisplay ? displayMesh : null;
             cachedExtentMesh = null;
-            mf.sharedMesh = m;
-            col.sharedMesh = null;
-            col.sharedMesh = m;
+            if (mf != null) mf.sharedMesh = displayMesh;
+            if (col != null) col.sharedMesh = physicsMesh;
             ComputeMaxExtentM();
 
             Rigidbody rb = GetComponent<Rigidbody>();

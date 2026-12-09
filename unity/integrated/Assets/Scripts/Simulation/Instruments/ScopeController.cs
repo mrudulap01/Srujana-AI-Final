@@ -108,6 +108,7 @@ namespace SurgiTwin.Simulation.Instruments
         Quaternion[] bendRot;
         string statusMsg = "";
         float statusUntil;
+        float nextContactLogTime;
 
         void Awake()
         {
@@ -314,9 +315,12 @@ namespace SurgiTwin.Simulation.Instruments
             };
             LastContact = c;
 
-            if (logContacts)
+            if (logContacts && Time.time >= nextContactLogTime)
+            {
+                nextContactLogTime = Time.time + 0.5f;
                 Debug.Log(string.Format("Scope contact #{0}: {1} at depth {2:F1} cm, bend {3:F0} deg (path: {4})",
                                         contactCount, cname, depth * 100f, articulation, ActivePathName));
+            }
 
             var handler = WallContact;
             if (handler != null) handler(c);

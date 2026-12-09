@@ -147,6 +147,10 @@ namespace SurgiTwin.EditorTools
             fluid.ResolveDependencies();
             EditorUtility.SetDirty(fluid);
 
+            FragmentPusher pusher = scope.GetComponent<FragmentPusher>() ?? scope.gameObject.AddComponent<FragmentPusher>();
+            pusher.ResolveDependencies();
+            EditorUtility.SetDirty(pusher);
+
             // 4. Wire EndoscopeCameraRig to Scope Tip & Camera.main.
             EndoscopeCameraRig rig = FindInScene<EndoscopeCameraRig>(scene);
             if (rig != null)
