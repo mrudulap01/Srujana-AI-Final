@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be3dae51fd8282048a1dd0b36936073a, type: 3}
+  m_Name: LaserProfile_Thulium
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Laser.LaserProfile
+  displayName: Thulium fibre (test)
+  laserType: 1
+  wavelengthNm: 1940
+  minEnergyJ: 0.05
+  maxEnergyJ: 6
+  minFrequencyHz: 5
+  maxFrequencyHz: 500
+  minPulseDurationUs: 200
+  maxPulseDurationUs: 2000
+  maxAveragePowerW: 60
+  fibreDiametersUm:
+  - 200
+  - 273
+  - 365
+  - 550
+  defaultEnergyJ: 0.5
+  defaultFrequencyHz: 20
+  defaultPulseDurationUs: 500
+  defaultFibreIndex: 1

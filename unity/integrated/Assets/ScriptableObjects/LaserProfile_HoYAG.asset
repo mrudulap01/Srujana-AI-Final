@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be3dae51fd8282048a1dd0b36936073a, type: 3}
+  m_Name: LaserProfile_HoYAG
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Laser.LaserProfile
+  displayName: Ho:YAG (test)
+  laserType: 0
+  wavelengthNm: 2120
+  minEnergyJ: 0.2
+  maxEnergyJ: 6
+  minFrequencyHz: 1
+  maxFrequencyHz: 80
+  minPulseDurationUs: 150
+  maxPulseDurationUs: 1200
+  maxAveragePowerW: 120
+  fibreDiametersUm:
+  - 200
+  - 273
+  - 365
+  - 550
+  defaultEnergyJ: 0.8
+  defaultFrequencyHz: 10
+  defaultPulseDurationUs: 350
+  defaultFibreIndex: 2

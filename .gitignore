@@ -23,6 +23,7 @@ node_modules/
 [Ll]ogs/
 [Oo]bj/
 [Bb]uilds/
+Build/
 [Uu]serSettings/
 MemoryCaptures/
 Recordings/
@@ -72,6 +73,7 @@ _archive/
 # --- Runtime outputs / study storage ---
 data/studies/
 studies/
+kits_pipeline/data/
 
 # --- Keep model_packages (small GLBs & metadata must be tracked) ---
 !model_packages/

@@ -314,7 +314,11 @@ namespace SurgiTwin.Surgical
             endoscopeCamera.clearFlags = CameraClearFlags.SolidColor;
             endoscopeCamera.backgroundColor = new Color(0.02f, 0.01f, 0.015f, 1f);
 
-            int lightMask = LayerMask.GetMask("Anatomy", "Stone");
+            int lightMask = LayerMask.GetMask("Anatomy", "Stone", "Fragment");
+            if (lightMask == 0)
+            {
+                lightMask = LayerMask.GetMask("Anatomy", "Stone");
+            }
             if (lightMask == 0)
             {
                 Debug.LogWarning(

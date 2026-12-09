@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &188082986
+--- !u!1 &7760169
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 188082988}
-  - component: {fileID: 188082987}
+  - component: {fileID: 7760171}
+  - component: {fileID: 7760170}
   m_Layer: 0
   m_Name: EndoscopeRig
   m_TagString: Untagged
@@ -136,13 +136,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &188082987
+--- !u!114 &7760170
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188082986}
+  m_GameObject: {fileID: 7760169}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0cc3954ba359035488948d37c2f7adc1, type: 3}
@@ -169,13 +169,13 @@ MonoBehaviour:
   previewImage: {fileID: 0}
   panelSize: {x: 320, y: 320}
   panelMargin: {x: 20, y: 20}
---- !u!4 &188082988
+--- !u!4 &7760171
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 188082986}
+  m_GameObject: {fileID: 7760169}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -311,6 +311,56 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &219440411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 219440413}
+  - component: {fileID: 219440412}
+  m_Layer: 0
+  m_Name: LaserTestDriver
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &219440412
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219440411}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9729f530e9e7364d8cc40c976fc981b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Fragmentation.LaserTestDriver
+  tip: {fileID: 0}
+  fibreReach: 0.001
+  pulseEnergyJ: 0.5
+  frequencyHz: 10
+  searchRadius: 0.004
+  fireKey: 34
+--- !u!4 &219440413
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 219440411}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.0027, y: -27.77344, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &961739749
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,6 +498,118 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1953802178 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+  m_PrefabInstance: {fileID: 989150261606337921}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1953802182
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1953802178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06b159bda3ea4044dbe6a27709a63cd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Fragmentation.LaserStoneBridge
+  laser: {fileID: 0}
+--- !u!114 &1953802183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1953802178}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac7d5d6a2d734244598aa212ced05663, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Basket.BasketController
+  scope: {fileID: 0}
+  laser: {fileID: 0}
+  maxOpenDiameter: 0.007
+  cageLength: 0.012
+  wireCount: 4
+  wireDiameter: 0.0003
+  sheathDiameter: 0.00063
+  channelOffset: {x: 0.0006, y: -0.0006, z: 0}
+  maxExtension: 0.02
+  extensionSpeed: 0.008
+  openSpeed: 0.8
+  minCaptureSizeM: 0.001
+  wallToleranceM: 0.0006
+  minGripOpenness: 0.25
+  maxHeld: 4
+  maxExtractableSizeM: 0.003
+  extractionDepthM: 0.01
+  swapKey: 16
+  extendKey: 19
+  retractKey: 31
+  openKey: 32
+  closeKey: 20
+  inputEnabled: 1
+  showPanel: 1
+--- !u!1 &2049168879
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2049168881}
+  - component: {fileID: 2049168880}
+  m_Layer: 0
+  m_Name: PatientAnatomy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2049168880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2049168879}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b91e25c6666578546b27bd879edd711b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurgiTwin.Simulation.Anatomy.PatientModelLoader
+  packageFolder: PatientModels/TEST
+  side: 0
+  loadOnAwake: 1
+  resampleSpacing: 0.002
+  tubeSides: 24
+  buildStones: 1
+  disableTestAnatomy: 1
+  assignToScope: 1
+  showBanner: 1
+  encloseStones: 1
+  enclosureMarginM: 0.001
+  patientId: 
+  isSynthetic: 0
+  summary: 
+--- !u!4 &2049168881
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2049168879}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &989150261606337921
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -460,10 +622,6 @@ PrefabInstance:
       propertyPath: path
       value: 
       objectReference: {fileID: 4633673373419337913}
-    - target: {fileID: 5303406878653551720, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
-      propertyPath: collisionMask.m_Bits
-      value: 192
-      objectReference: {fileID: 0}
     - target: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
       propertyPath: m_Name
       value: Scope
@@ -511,7 +669,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1953802182}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1953802183}
   m_SourcePrefab: {fileID: 100100000, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
 --- !u!4 &989150261606337922 stripped
 Transform:
@@ -594,4 +758,6 @@ SceneRoots:
   - {fileID: 203844589}
   - {fileID: 7935611514309014903}
   - {fileID: 989150261606337921}
-  - {fileID: 188082988}
+  - {fileID: 2049168881}
+  - {fileID: 219440413}
+  - {fileID: 7760171}

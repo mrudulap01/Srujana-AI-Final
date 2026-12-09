@@ -6,8 +6,11 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using SurgiTwin.Core;
 using SurgiTwin.Integration;
+using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Core;
+using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
+using SurgiTwin.Simulation.Laser;
 using TMPro;
 using UnityEngine;
 
@@ -55,6 +58,9 @@ namespace SurgiTwin.Surgical
         private float timeSinceLastFlush;
 
         private ScopeController hookedScope;
+        private LaserMachine hookedLaser;
+        private FragmentManager hookedFragments;
+        private BasketController hookedBasket;
         private bool hasInitialPose;
         private float lastRecordedDepth;
         private float lastRecordedArticulation;
@@ -64,6 +70,8 @@ namespace SurgiTwin.Surgical
         private float nextRotationEventTime;
 
         private const string ScopeInstrumentId = "ureteroscope_01";
+        private const string LaserInstrumentId = "laser_01";
+        private const string BasketInstrumentId = "basket_01";
         private const float DepthChangeThresholdM = 0.002f;
         private const float DepthMinIntervalSeconds = 0.20f;
         private const float ArticulationThresholdDeg = 2.0f;
@@ -127,13 +135,13 @@ namespace SurgiTwin.Surgical
 
         private void OnApplicationQuit()
         {
-            UnhookScope();
+            UnhookAll();
             FinalizeSessionSyncOrAsync();
         }
 
         private void OnDestroy()
         {
-            UnhookScope();
+            UnhookAll();
             FinalizeSessionSyncOrAsync();
         }
 
@@ -198,6 +206,68 @@ namespace SurgiTwin.Surgical
             Debug.Log($"SimulationSessionRecorder: Hooked ScopeController '{sc.name}' for session events.");
         }
 
+        /// <summary>
+        /// Subscribes to ScopeController, LaserMachine, FragmentManager, and BasketController for Contract 4 recording.
+        /// </summary>
+        public void HookSimulation(ScopeController scope, LaserMachine laser = null, FragmentManager fragments = null, BasketController basket = null)
+        {
+            if (scope != null)
+            {
+                HookScope(scope);
+            }
+            if (laser != null)
+            {
+                HookLaser(laser);
+            }
+            if (fragments != null)
+            {
+                HookFragments(fragments);
+            }
+            if (basket != null)
+            {
+                HookBasket(basket);
+            }
+        }
+
+        public void HookLaser(LaserMachine laser)
+        {
+            UnhookLaser();
+            if (laser == null) return;
+            hookedLaser = laser;
+            hookedLaser.ActivationStarted += HandleLaserActivationStarted;
+            hookedLaser.ActivationEnded += HandleLaserActivationEnded;
+            Debug.Log($"SimulationSessionRecorder: Hooked LaserMachine '{laser.name}'.");
+        }
+
+        public void HookFragments(FragmentManager fragments)
+        {
+            UnhookFragments();
+            if (fragments == null) return;
+            hookedFragments = fragments;
+            hookedFragments.BodySplit += HandleFragmentBodySplit;
+            Debug.Log($"SimulationSessionRecorder: Hooked FragmentManager '{fragments.name}'.");
+        }
+
+        public void HookBasket(BasketController basket)
+        {
+            UnhookBasket();
+            if (basket == null) return;
+            hookedBasket = basket;
+            hookedBasket.BasketOpened += HandleBasketOpened;
+            hookedBasket.BasketClosed += HandleBasketClosed;
+            hookedBasket.FragmentCaptured += HandleFragmentCaptured;
+            hookedBasket.FragmentRetrieved += HandleFragmentRetrieved;
+            Debug.Log($"SimulationSessionRecorder: Hooked BasketController '{basket.name}'.");
+        }
+
+        private void UnhookAll()
+        {
+            UnhookScope();
+            UnhookLaser();
+            UnhookFragments();
+            UnhookBasket();
+        }
+
         private void UnhookScope()
         {
             if (hookedScope != null)
@@ -206,6 +276,162 @@ namespace SurgiTwin.Surgical
                 hookedScope = null;
             }
             hasInitialPose = false;
+        }
+
+        private void UnhookLaser()
+        {
+            if (hookedLaser != null)
+            {
+                hookedLaser.ActivationStarted -= HandleLaserActivationStarted;
+                hookedLaser.ActivationEnded -= HandleLaserActivationEnded;
+                hookedLaser = null;
+            }
+        }
+
+        private void UnhookFragments()
+        {
+            if (hookedFragments != null)
+            {
+                hookedFragments.BodySplit -= HandleFragmentBodySplit;
+                hookedFragments = null;
+            }
+        }
+
+        private void UnhookBasket()
+        {
+            if (hookedBasket != null)
+            {
+                hookedBasket.BasketOpened -= HandleBasketOpened;
+                hookedBasket.BasketClosed -= HandleBasketClosed;
+                hookedBasket.FragmentCaptured -= HandleFragmentCaptured;
+                hookedBasket.FragmentRetrieved -= HandleFragmentRetrieved;
+                hookedBasket = null;
+            }
+        }
+
+        private Vector3 CurrentTipOrZero()
+        {
+            if (hookedScope != null && hookedScope.tip != null)
+            {
+                return hookedScope.tip.position;
+            }
+            return Vector3.zero;
+        }
+
+        private void HandleLaserActivationStarted(LaserActivationRecord rec)
+        {
+            if (rec == null || sessionEnded) return;
+            string targetId = !string.IsNullOrEmpty(rec.firstTarget)
+                ? rec.firstTarget
+                : (hookedLaser != null && hookedLaser.TargetCollider != null ? hookedLaser.TargetCollider.name : string.Empty);
+            RecordEvent(
+                "laser_activation",
+                LaserInstrumentId,
+                rec.fibrePosStart,
+                new Dictionary<string, object>
+                {
+                    ["configured_energy_j"] = Math.Round(rec.energyPerPulseJ, 4),
+                    ["frequency_hz"] = Math.Round(rec.frequencyHz, 2),
+                    ["pulse_duration_ms"] = Math.Round(rec.pulseDurationUs / 1000.0, 4),
+                    ["fibre_diameter_um"] = Math.Round(rec.fibreDiameterUm, 1),
+                    ["target_stone_id"] = targetId,
+                    ["profile"] = rec.profileName ?? string.Empty
+                });
+        }
+
+        private void HandleLaserActivationEnded(LaserActivationRecord rec)
+        {
+            if (rec == null || sessionEnded) return;
+            RecordEvent(
+                "laser_deactivation",
+                LaserInstrumentId,
+                rec.fibrePosEnd,
+                new Dictionary<string, object>
+                {
+                    ["pulse_count"] = rec.pulseCount,
+                    ["delivered_energy_j"] = Math.Round(rec.totalEnergyJ, 4),
+                    ["energy_on_stone_j"] = Math.Round(rec.energyOnStoneJ, 4),
+                    ["energy_on_tissue_j"] = Math.Round(rec.energyOnTissueJ, 4),
+                    ["duration_s"] = Math.Round(rec.Duration, 3),
+                    ["first_target"] = rec.firstTarget ?? string.Empty
+                });
+        }
+
+        private void HandleFragmentBodySplit(StoneBody parent, StoneBody[] children)
+        {
+            if (children == null || sessionEnded) return;
+            string parentId = parent != null ? parent.name : string.Empty;
+            for (int i = 0; i < children.Length; i++)
+            {
+                StoneBody child = children[i];
+                if (child == null) continue;
+                RecordEvent(
+                    "fragment_generation",
+                    LaserInstrumentId,
+                    child.transform.position,
+                    new Dictionary<string, object>
+                    {
+                        ["fragment_id"] = child.name,
+                        ["volume_mm3"] = Math.Round(child.VolumeMm3, 3),
+                        ["parent_id"] = parentId,
+                        ["root_stone_id"] = child.rootStoneId ?? string.Empty,
+                        ["fragment_count"] = 1
+                    });
+            }
+        }
+
+        private void HandleBasketOpened()
+        {
+            if (sessionEnded) return;
+            var p = new Dictionary<string, object>();
+            if (hookedBasket != null)
+            {
+                p["openness"] = Math.Round(hookedBasket.Openness, 3);
+                p["extension_mm"] = Math.Round(hookedBasket.Extension * 1000.0, 2);
+            }
+            RecordEvent("basket_opening", BasketInstrumentId, CurrentTipOrZero(), p);
+        }
+
+        private void HandleBasketClosed()
+        {
+            if (sessionEnded) return;
+            var p = new Dictionary<string, object>();
+            if (hookedBasket != null)
+            {
+                p["openness"] = Math.Round(hookedBasket.Openness, 3);
+                p["held_count"] = hookedBasket.HeldCount;
+            }
+            RecordEvent("basket_closing", BasketInstrumentId, CurrentTipOrZero(), p);
+        }
+
+        private void HandleFragmentCaptured(StoneBody body)
+        {
+            if (sessionEnded) return;
+            Vector3 pos = body != null ? body.transform.position : CurrentTipOrZero();
+            RecordEvent(
+                "fragment_capture",
+                BasketInstrumentId,
+                pos,
+                new Dictionary<string, object>
+                {
+                    ["fragment_id"] = body != null ? body.name : string.Empty,
+                    ["volume_mm3"] = body != null ? Math.Round(body.VolumeMm3, 3) : 0.0,
+                    ["size_mm"] = body != null ? Math.Round(body.MaxExtentM * 1000.0, 2) : 0.0
+                });
+        }
+
+        private void HandleFragmentRetrieved(string id, float volumeMm3)
+        {
+            if (sessionEnded) return;
+            RecordEvent(
+                "fragment_retrieval",
+                BasketInstrumentId,
+                CurrentTipOrZero(),
+                new Dictionary<string, object>
+                {
+                    ["fragment_id"] = id ?? string.Empty,
+                    ["volume_mm3"] = Math.Round(volumeMm3, 3)
+                });
         }
 
         private void SyncInitialScopePoseIfValid()

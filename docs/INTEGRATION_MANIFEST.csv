@@ -1,0 +1,403 @@
+path,class,decision,reason
+Assets/Editor.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/PackageScopeAnatomyCheck.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/PackageScopeAnatomyCheck.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/SurgiTwinBuildMenu.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/SurgiTwinBuildMenu.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/SurgiTwinSceneSetup.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Editor/SurgiTwinSceneSetup.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/InputSystem_Actions.inputactions,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/InputSystem_Actions.inputactions.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Materials/Anatomy_Wall.mat,D,keep_ours,Conflict: ours has _Cull:0 double-sided walls (M4_REQUEST_double_sided_walls); sandbox has _Cull:2
+Assets/Materials/Anatomy_Wall.mat.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials/KidneyTransparent.mat,C,keep_ours,Only in final (M3/integrated)
+Assets/Materials/KidneyTransparent.mat.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Materials/Scope_Mat.mat,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials/Scope_Mat.mat.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials/Stone_Mat.mat,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Materials/Stone_Mat.mat.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/Kidney.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/Kidney/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/Stones.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/Stones/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/TestAnatomy.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Lower.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Lower.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Middle.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Middle.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Upper.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Calyx_Upper.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/RenalPelvis.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/RenalPelvis.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Ureter.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/TestAnatomy/Ureter.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Models/UrinarySystem.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/UrinarySystem/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/cyst.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/cyst.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/kidney_left.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/kidney_left.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/kidney_right.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/kidney_right.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/metadata.json,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/metadata.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/stone_001.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/stone_001.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/tumor.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/Models/patient_model_test/tumor.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/PatientModels.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/README_TEST.txt,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/README_TEST.txt.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/centerlines.json,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/centerlines.json.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/kidney_left.glb,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/kidney_left.glb.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/kidney_right.glb,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/kidney_right.glb.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/metadata.json,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/metadata.json.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_001.glb,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_001.glb.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_002.glb,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_002.glb.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_003.glb,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/PatientModels/TEST/stone_003.glb.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/Prefabs.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Prefabs/Anatomy.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Anatomy/TestAnatomy.prefab,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Anatomy/TestAnatomy.prefab.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Anatomy/scene.unity,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Anatomy/scene.unity.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Instruments.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Prefabs/Instruments/Scope.prefab,D,take_sandbox_archive_ours,M4-owned Scope.prefab (ours untouched from old M4; sandbox adds Steps 5-9 LaserMachine/ScopeController fields)
+Assets/Prefabs/Instruments/Scope.prefab.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scenes.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scenes/MainMenu.unity,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/MainMenu.unity.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/PatientSelection.unity,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/PatientSelection.unity.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/SampleScene.unity,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scenes/SampleScene.unity.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scenes/Sandbox.unity,D,take_sandbox_archive_ours,Sandbox.unity updated in M4 sandbox; archive ours (Phase 6 re-adds EndoscopeRig)
+Assets/Scenes/Sandbox.unity.meta,A,skip,Identical normalized content
+Assets/Scenes/Step1_Check.unity,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/Step1_Check.unity.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/SurgicalEnvironment.unity,C,keep_ours,Only in final (M3/integrated)
+Assets/Scenes/SurgicalEnvironment.unity.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/ScriptableObjects.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/ScriptableObjects/LaserProfile_HoYAG.asset,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/ScriptableObjects/LaserProfile_HoYAG.asset.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/ScriptableObjects/LaserProfile_Thulium.asset,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/ScriptableObjects/LaserProfile_Thulium.asset.meta,B(ii),copy,Referenced by Sandbox.unity / LaserMachine / PatientModelLoader.cs
+Assets/Scripts.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scripts.zip.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Camera.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Camera/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Camera/OrbitCameraController.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Camera/OrbitCameraController.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core/SceneLoader.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core/SceneLoader.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core/SessionContext.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Core/SessionContext.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/BackendClient.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/BackendClient.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/ModelLoader.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/ModelLoader.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/ModelOrientationConfig.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/ModelOrientationConfig.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/PatientModelPackage.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/PatientModelPackage.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/PatientModelPackageLoader.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Integration/PatientModelPackageLoader.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/ApiPatientDataSource.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/ApiPatientDataSource.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/IPatientDataSource.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/IPatientDataSource.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/MockPatientDataSource.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/MockPatientDataSource.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/PatientRecords.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/PatientRecords.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/PatientSelectionController.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Patient/PatientSelectionController.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Simulation.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Scripts/Simulation/Anatomy.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/CenterlineData.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/CenterlineData.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/GlbMeshReader.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/GlbMeshReader.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/LumenBuilder.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/LumenBuilder.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/PatientModelLoader.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Anatomy/PatientModelLoader.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Basket.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Basket/BasketController.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Basket/BasketController.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Core.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Core/InstrumentState.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Core/InstrumentState.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Core/TestAnatomyBuilder.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Core/TestAnatomyBuilder.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Events.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Fragmentation.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Fragmentation/FragmentManager.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/FragmentManager.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/FragmentStatus.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/FragmentStatus.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/FragmentationSettings.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/FragmentationSettings.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LaserStoneBridge.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LaserStoneBridge.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LaserTestDriver.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LaserTestDriver.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LumenGuard.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/LumenGuard.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/StoneBody.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/StoneBody.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/StoneInfo.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/StoneInfo.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/VoxelGrid.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Fragmentation/VoxelGrid.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Instruments.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Instruments/ScopeController.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Instruments/ScopeController.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Instruments/ScopeKinematics.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Instruments/ScopeKinematics.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Instruments/ScopeShaftMesh.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Instruments/ScopeShaftMesh.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Laser.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Laser/LaserMachine.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Laser/LaserMachine.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Laser/LaserProfile.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Laser/LaserProfile.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Laser/LaserTypes.cs,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Laser/LaserTypes.cs.meta,B(i),copy,Only in sandbox under Assets/Scripts/Simulation
+Assets/Scripts/Simulation/Navigation.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Navigation/CenterlinePath.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Navigation/CenterlinePath.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Simulation/Navigation/PathNetwork.cs,A,skip,Identical SHA-256 in both
+Assets/Scripts/Simulation/Navigation/PathNetwork.cs.meta,D,take_sandbox,Under Assets/Scripts/Simulation (line-ending diff only; take M4 sandbox)
+Assets/Scripts/Surgical.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/EndoscopeCameraRig.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/EndoscopeCameraRig.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/PackageScopeAnatomy.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/PackageScopeAnatomy.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/SessionHud.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/SessionHud.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/SimulationSessionRecorder.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Surgical/SimulationSessionRecorder.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI/StructureListPanel.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI/StructureListPanel.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI/SyntheticDataBanner.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/UI/SyntheticDataBanner.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Utilities.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Utilities/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/SelectableStructure.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/SelectableStructure.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureAppearance.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureAppearance.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureRegistry.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureRegistry.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureSelector.cs,C,keep_ours,Only in final (M3/integrated)
+Assets/Scripts/Visualization/StructureSelector.cs.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Settings.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/DefaultVolumeProfile.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/DefaultVolumeProfile.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/Mobile_RPAsset.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/Mobile_RPAsset.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/Mobile_Renderer.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/Mobile_Renderer.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/PC_RPAsset.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/PC_RPAsset.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/PC_Renderer.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/PC_Renderer.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/SampleSceneProfile.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/SampleSceneProfile.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/UniversalRenderPipelineGlobalSettings.asset,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Settings/UniversalRenderPipelineGlobalSettings.asset.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/StreamingAssets.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/MockData.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/MockData/patients.json,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/MockData/patients.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/TEST_Box.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/TEST_Box.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/cyst.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/cyst.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/kidney_left.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/kidney_left.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/kidney_right.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/kidney_right.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/metadata.json,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/metadata.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/stone_001.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/stone_001.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/tumor.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/kits23_real/tumor.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_KiTS.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/README_TEST.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/README_TEST.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/centerlines.json,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/centerlines.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/cyst.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/cyst.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/kidney_left.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/kidney_left.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/kidney_right.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/kidney_right.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata.json,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata.json.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata.json.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata_pipeline.json,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/metadata_pipeline.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_001.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_001.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_002.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_002.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_003.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/stone_003.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/tumor.glb,C,keep_ours,Only in final (M3/integrated)
+Assets/StreamingAssets/TestModels/patient_model_TEST/tumor.glb.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Tests.meta,A,skip,Identical normalized content (CRLF vs LF only)
+Assets/Tests/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Fonts.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Fonts/LiberationSans.ttf,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Fonts/LiberationSans.ttf.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Drop Shadow.mat,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Drop Shadow.mat.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Outline.mat.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/LineBreaking Following Characters.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/LineBreaking Following Characters.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/LineBreaking Leading Characters.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/LineBreaking Leading Characters.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Sprite Assets.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Sprite Assets/EmojiOne.asset,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Sprite Assets/EmojiOne.asset.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Style Sheets.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Style Sheets/Default Style Sheet.asset,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/Style Sheets/Default Style Sheet.asset.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/TMP Settings.asset,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Resources/TMP Settings.asset.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP LIT.shadergraph.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-HDRP UNLIT.shadergraph.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Lit.shadergraph,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Lit.shadergraph.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Unlit.shadergraph,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF-URP Unlit.shadergraph.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_SDF.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Sprite.shader,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMP_Sprite.shader.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro.cginc,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro.cginc.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne Attribution.txt,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne Attribution.txt.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne.json,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne.json.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne.png,C,keep_ours,Only in final (M3/integrated)
+Assets/TextMesh Pro/Sprites/EmojiOne.png.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Textures.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/Textures/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/UI.meta,C,keep_ours,Only in final (M3/integrated)
+Assets/UI/.gitkeep,C,keep_ours,Only in final (M3/integrated)
+Assets/_Recovery.meta,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (1).unity,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (1).unity.meta,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (2).unity,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (2).unity.meta,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (3).unity,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0 (3).unity.meta,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0.unity,B(skip),skip,not needed (Unity _Recovery backup scene)
+Assets/_Recovery/0.unity.meta,B(skip),skip,not needed (Unity _Recovery backup scene)
+Packages/manifest.json,D,phase2_merge,ProjectSettings/Packages handled in Phase 2
+Packages/packages-lock.json,D,phase2_merge,ProjectSettings/Packages handled in Phase 2
+ProjectSettings/AudioManager.asset,A,skip,Identical normalized content
+ProjectSettings/ClusterInputManager.asset,A,skip,Identical normalized content
+ProjectSettings/DynamicsManager.asset,A,skip,Identical normalized content
+ProjectSettings/EditorBuildSettings.asset,D,phase2_merge,ProjectSettings/Packages handled in Phase 2
+ProjectSettings/EditorSettings.asset,A,skip,Identical normalized content
+ProjectSettings/GraphicsSettings.asset,A,skip,Identical normalized content
+ProjectSettings/InputManager.asset,A,skip,Identical normalized content
+ProjectSettings/MemorySettings.asset,A,skip,Identical normalized content
+ProjectSettings/MultiplayerManager.asset,A,skip,Identical normalized content
+ProjectSettings/NavMeshAreas.asset,A,skip,Identical normalized content
+ProjectSettings/PackageManagerSettings.asset,A,skip,Identical normalized content
+ProjectSettings/Packages/com.unity.ai.assistant/Settings.json,A,skip,Identical normalized content
+ProjectSettings/Physics2DSettings.asset,A,skip,Identical normalized content
+ProjectSettings/PresetManager.asset,A,skip,Identical normalized content
+ProjectSettings/ProjectSettings.asset,A,skip,Identical normalized content
+ProjectSettings/ProjectVersion.txt,A,skip,Identical normalized content
+ProjectSettings/QualitySettings.asset,A,skip,Identical normalized content
+ProjectSettings/SceneTemplateSettings.json,A,skip,Identical normalized content
+ProjectSettings/ShaderGraphSettings.asset,A,skip,Identical SHA-256 in both
+ProjectSettings/TagManager.asset,A,skip,Identical normalized content
+ProjectSettings/TimeManager.asset,A,skip,Identical normalized content
+ProjectSettings/URPProjectSettings.asset,A,skip,Identical normalized content
+ProjectSettings/UnityConnectSettings.asset,A,skip,Identical normalized content
+ProjectSettings/VFXManager.asset,A,skip,Identical normalized content
+ProjectSettings/VersionControlSettings.asset,A,skip,Identical normalized content
+ProjectSettings/XRSettings.asset,A,skip,Identical normalized content

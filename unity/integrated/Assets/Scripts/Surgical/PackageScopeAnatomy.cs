@@ -4,7 +4,11 @@ using System.IO;
 using Newtonsoft.Json.Linq;
 using SurgiTwin.Core;
 using SurgiTwin.Integration;
+using SurgiTwin.Simulation.Anatomy;
+using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
+using SurgiTwin.Simulation.Laser;
 using SurgiTwin.Simulation.Navigation;
 using TMPro;
 using UnityEngine;
@@ -13,10 +17,12 @@ using UnityEngine.UI;
 namespace SurgiTwin.Surgical
 {
     /// <summary>
-    /// Builds navigable lumen tubes, PathNetwork branches, Stone colliders, and Member 4's ScopeController
+    /// Builds navigable lumen walls, PathNetwork branches, StoneBody stones, and Scope/Laser/Basket wiring
     /// from centerlines.json whenever PatientModelPackageLoader loads a navigable package in SurgicalEnvironment.
+    /// Uses Member 4's PatientModelLoader by default (useMember4Loader = true) and falls back cleanly when disabled.
     /// Does nothing when no centerlines.json is present in the package folder.
     /// </summary>
+    [DefaultExecutionOrder(-200)]
     public class PackageScopeAnatomy : MonoBehaviour
     {
         public enum SideSelectionMode
@@ -37,12 +43,17 @@ namespace SurgiTwin.Surgical
 
         private const string GenericPlaceholderText = "GENERIC PLACEHOLDER lumen - not from the CT";
         public const string ControlsHintText =
-            "Scope: W/S advance  |  A/D roll  |  Arrows bend  |  C straighten  |  Shift fine  |  Space stop  |  0/1/2/3 branch  |  Tab endoscope  |  G effects";
+            "W/S advance  |  A/D roll  |  Arrows bend  |  C straighten  |  Shift fine  |  Space stop  |  0-3 branch\n" +
+            "L ready  |  E/Q fibre/basket  |  F fire/grip  |  B swap basket  |  R open  |  Tab endoscope  |  G effects";
+
+        [Header("Loader Selection")]
+        [SerializeField] private bool useMember4Loader = true;
 
         [Header("Dependencies")]
         [SerializeField] private PatientModelPackageLoader packageLoader;
         [SerializeField] private SimulationSessionRecorder sessionRecorder;
         [SerializeField] private EndoscopeCameraRig endoscopeRig;
+        [SerializeField] private ScopeController sceneScope;
 
         [Header("Centerline Options")]
         [SerializeField] private SideSelectionMode sideOverride = SideSelectionMode.AutoByTargetStone;
@@ -55,6 +66,7 @@ namespace SurgiTwin.Surgical
         private GameObject builtContainer;
         private PathNetwork builtNetwork;
         private ScopeController builtScope;
+        private PatientModelLoader builtMember4Loader;
         private Material runtimeFallbackMaterial;
         private readonly List<Mesh> runtimeMeshes = new List<Mesh>();
 
@@ -72,6 +84,12 @@ namespace SurgiTwin.Surgical
 
         public PathNetwork BuiltNetwork => builtNetwork;
         public ScopeController BuiltScope => builtScope;
+        public PatientModelLoader BuiltMember4Loader => builtMember4Loader;
+        public bool UseMember4Loader
+        {
+            get => useMember4Loader;
+            set => useMember4Loader = value;
+        }
 
         private void Awake()
         {
@@ -86,6 +104,15 @@ namespace SurgiTwin.Surgical
             if (endoscopeRig == null)
             {
                 endoscopeRig = FindFirstObjectByType<EndoscopeCameraRig>();
+            }
+            if (sceneScope == null)
+            {
+                sceneScope = FindFirstObjectByType<ScopeController>(FindObjectsInactive.Include);
+            }
+            if (sceneScope != null && sceneScope.path == null && sceneScope.gameObject.activeSelf)
+            {
+                // Hold pre-placed scope inactive until PathNetwork is constructed after async package load.
+                sceneScope.gameObject.SetActive(false);
             }
             SetPlaceholderVisible(false);
         }
@@ -189,6 +216,11 @@ namespace SurgiTwin.Surgical
             {
                 Debug.LogWarning("[PackageScopeAnatomy] No valid kidney side found in centerlines.json.", this);
                 SetPlaceholderVisible(false);
+                return;
+            }
+
+            if (useMember4Loader && TryBuildWithMember4Loader(folder, clDoc, sidesObj, chosenSide, sideObj))
+            {
                 return;
             }
 
@@ -307,14 +339,8 @@ namespace SurgiTwin.Surgical
             // 3. Configure stones on layer Stone with centered pivot and convex MeshCollider.
             int stonesWithColliders = ConfigureLoadedStones(stoneLayer, out int totalStones);
 
-            // 4. Create Scope object & ScopeController (must be created AFTER PathNetwork so Setup() resolves network).
-            var scopeGo = new GameObject("Scope");
-            scopeGo.transform.SetParent(builtContainer.transform, false);
-            builtScope = scopeGo.AddComponent<ScopeController>();
-            builtScope.network = builtNetwork;
-            builtScope.path = builtNetwork.trunk;
-            builtScope.collisionMask = LayerMask.GetMask("Anatomy", "Stone");
-            builtScope.showDebugHud = false;
+            // 4. Activate pre-placed Scope (or create one) AFTER PathNetwork exists so Setup() resolves network.
+            builtScope = ActivateAndConfigureScope(builtNetwork);
 
             // Attach EndoscopeCameraRig & SimulationSessionRecorder.
             if (endoscopeRig == null)
@@ -332,7 +358,11 @@ namespace SurgiTwin.Surgical
             }
             if (sessionRecorder != null)
             {
-                sessionRecorder.HookScope(builtScope);
+                sessionRecorder.HookSimulation(
+                    builtScope,
+                    builtScope.GetComponent<LaserMachine>(),
+                    FragmentManager.Existing ?? FindFirstObjectByType<FragmentManager>(),
+                    builtScope.GetComponent<BasketController>());
             }
 
             // 5. Labels (generic placeholder warning + controls hint).
@@ -340,10 +370,7 @@ namespace SurgiTwin.Surgical
                 || (clDoc.Value<bool?>("is_synthetic") ?? false);
             EnsureUiLabels();
             SetPlaceholderVisible(isGeneric);
-            if (controlsHintText != null)
-            {
-                controlsHintText.gameObject.SetActive(true);
-            }
+            SetControlsHintVisible(true);
 
             // 6. Mandatory single-line sanity logs.
             EmitSanityCheckLogs(clDoc, sidesObj, chosenSide, sideObj, ureterRadii, calyxDataList, hubUnity, stonesWithColliders, totalStones);
@@ -1020,10 +1047,224 @@ namespace SurgiTwin.Surgical
                         "ScopeControlsHint",
                         ControlsHintText,
                         Color.white,
-                        new Vector2(0.194f, 0.018f),
-                        new Vector2(0.807f, 0.082f));
+                        new Vector2(0.194f, 0.015f),
+                        new Vector2(0.800f, 0.090f));
                 }
             }
+
+            if (controlsHintText != null)
+            {
+                controlsHintText.text = ControlsHintText;
+                controlsHintText.fontSize = 18f;
+            }
+        }
+
+        private void SetControlsHintVisible(bool visible)
+        {
+            if (controlsHintText == null) return;
+            Transform owner = controlsHintText.transform.parent != null && controlsHintText.transform.parent.name == "ScopeControlsHint"
+                ? controlsHintText.transform.parent
+                : controlsHintText.transform;
+            owner.gameObject.SetActive(visible);
+        }
+
+        private bool TryBuildWithMember4Loader(
+            string folder,
+            JObject clDoc,
+            JObject sidesObj,
+            string chosenSide,
+            JObject sideObj)
+        {
+            builtContainer = new GameObject("PackageNavigableScope");
+            builtContainer.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            builtContainer.transform.localScale = Vector3.one;
+
+            FragmentManager fm = FragmentManager.Instance;
+            if (fm != null)
+            {
+                fm.showHud = false;
+            }
+
+            var loaderGo = new GameObject("M4PatientModelLoader");
+            loaderGo.SetActive(false);
+            loaderGo.transform.SetParent(builtContainer.transform, false);
+            PatientModelLoader m4 = loaderGo.AddComponent<PatientModelLoader>();
+            m4.loadOnAwake = false;
+            m4.packageFolder = folder;
+            m4.side = string.Equals(chosenSide, "left", StringComparison.OrdinalIgnoreCase)
+                ? KidneySide.Left
+                : KidneySide.Right;
+            m4.buildStones = true;
+            m4.disableTestAnatomy = true;
+            m4.assignToScope = false;
+            m4.showBanner = false;
+            loaderGo.SetActive(true);
+            m4.Load();
+
+            if (m4.Network == null || m4.Network.trunk == null)
+            {
+                Debug.LogWarning("[PackageScopeAnatomy] Member 4 PatientModelLoader produced no PathNetwork; falling back to legacy loader.", this);
+                Destroy(builtContainer);
+                builtContainer = null;
+                builtMember4Loader = null;
+                return false;
+            }
+
+            builtMember4Loader = m4;
+            builtNetwork = m4.Network;
+
+            // Suppress duplicate stones in PatientModelPackageLoader so Member 4's StoneBody instances are the single source of truth.
+            int hiddenDuplicates = HideDuplicateLoaderStones(m4, chosenSide, out int m4StoneCount);
+
+            builtScope = ActivateAndConfigureScope(builtNetwork);
+
+            if (endoscopeRig == null)
+            {
+                endoscopeRig = FindFirstObjectByType<EndoscopeCameraRig>();
+            }
+            if (endoscopeRig != null && builtScope.tip != null)
+            {
+                endoscopeRig.SetTip(builtScope.tip);
+            }
+
+            if (sessionRecorder == null)
+            {
+                sessionRecorder = FindFirstObjectByType<SimulationSessionRecorder>();
+            }
+            if (sessionRecorder != null)
+            {
+                sessionRecorder.HookSimulation(
+                    builtScope,
+                    builtScope.GetComponent<LaserMachine>(),
+                    fm,
+                    builtScope.GetComponent<BasketController>());
+            }
+
+            bool isGeneric = string.Equals(packageLoader.Metadata.centerlines_source, "generic", StringComparison.OrdinalIgnoreCase)
+                || (clDoc.Value<bool?>("is_synthetic") ?? false);
+            EnsureUiLabels();
+            SetPlaceholderVisible(isGeneric);
+            SetControlsHintVisible(true);
+
+            int branchCount = builtNetwork.branches != null ? builtNetwork.branches.Count : 0;
+            Debug.Log($"[PackageScopeAnatomy] Member 4 PatientModelLoader active: side='{chosenSide}', paths={1 + branchCount}, stones={m4StoneCount} (suppressed {hiddenDuplicates} glTFast stone duplicates).", this);
+
+            if (TryReadPathArrays(sideObj["ureter"] as JObject, out List<Vector3> uPts, out List<float> uRad))
+            {
+                Vector3 hubUnity = ResolvePelvisHub(sideObj, uPts[uPts.Count - 1]);
+                var calyxList = new List<(string name, List<Vector3> pts, List<float> radii)>();
+                if (sideObj["calyces"] is JArray calArr)
+                {
+                    for (int i = 0; i < calArr.Count; i++)
+                    {
+                        if (calArr[i] is JObject cObj && TryReadPathArrays(cObj, out List<Vector3> cPts, out List<float> cRad))
+                        {
+                            calyxList.Add((FormatBranchName(cObj.Value<string>("id") ?? $"calyx_{i}", i), cPts, cRad));
+                        }
+                    }
+                }
+                EmitSanityCheckLogs(clDoc, sidesObj, chosenSide, sideObj, uRad, calyxList, hubUnity, m4StoneCount, m4StoneCount);
+            }
+            return true;
+        }
+
+        private int HideDuplicateLoaderStones(PatientModelLoader m4, string chosenSide, out int m4StoneCount)
+        {
+            var ownedStoneIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            StoneInfo[] m4Infos = m4.GetComponentsInChildren<StoneInfo>(true);
+            m4StoneCount = m4Infos.Length;
+            for (int i = 0; i < m4Infos.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(m4Infos[i].stoneId))
+                {
+                    ownedStoneIds.Add(m4Infos[i].stoneId);
+                }
+            }
+
+            int hidden = 0;
+            IReadOnlyDictionary<string, GameObject> roots = packageLoader != null ? packageLoader.LoadedStructureRoots : null;
+            StructureEntry[] entries = packageLoader != null && packageLoader.Metadata != null ? packageLoader.Metadata.structures : null;
+            if (roots == null || entries == null)
+            {
+                return 0;
+            }
+
+            for (int i = 0; i < entries.Length; i++)
+            {
+                StructureEntry entry = entries[i];
+                if (entry == null || !string.Equals(entry.type, "stone", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                bool ownedByM4 = !string.IsNullOrEmpty(entry.id) && ownedStoneIds.Contains(entry.id);
+                bool sameSide = string.Equals(entry.side, chosenSide, StringComparison.OrdinalIgnoreCase);
+                if ((ownedByM4 || sameSide) && !string.IsNullOrEmpty(entry.id) && roots.TryGetValue(entry.id, out GameObject dupRoot) && dupRoot != null)
+                {
+                    if (dupRoot.activeSelf)
+                    {
+                        dupRoot.SetActive(false);
+                        hidden++;
+                    }
+                }
+            }
+            return hidden;
+        }
+
+        private ScopeController ActivateAndConfigureScope(PathNetwork network)
+        {
+            if (sceneScope == null)
+            {
+                sceneScope = FindFirstObjectByType<ScopeController>(FindObjectsInactive.Include);
+            }
+
+            ScopeController sc = sceneScope;
+            if (sc == null)
+            {
+                var scopeGo = new GameObject("Scope");
+                scopeGo.transform.SetParent(builtContainer.transform, false);
+                sc = scopeGo.AddComponent<ScopeController>();
+                scopeGo.AddComponent<LaserMachine>();
+                scopeGo.AddComponent<LaserStoneBridge>();
+                scopeGo.AddComponent<BasketController>();
+            }
+            else
+            {
+                // Ensure required simulation components exist even on an older pre-placed scope.
+                if (sc.GetComponent<LaserMachine>() == null) sc.gameObject.AddComponent<LaserMachine>();
+                if (sc.GetComponent<LaserStoneBridge>() == null) sc.gameObject.AddComponent<LaserStoneBridge>();
+                if (sc.GetComponent<BasketController>() == null) sc.gameObject.AddComponent<BasketController>();
+            }
+
+            sc.network = network;
+            sc.path = network != null ? network.trunk : null;
+            sc.collisionMask = LayerMask.GetMask("Anatomy", "Stone");
+            sc.showDebugHud = false;
+
+            LaserMachine laser = sc.GetComponent<LaserMachine>();
+            if (laser != null)
+            {
+                laser.scope = sc;
+                laser.showPanel = false;
+            }
+            LaserStoneBridge bridge = sc.GetComponent<LaserStoneBridge>();
+            if (bridge != null)
+            {
+                bridge.laser = laser;
+            }
+            BasketController basket = sc.GetComponent<BasketController>();
+            if (basket != null)
+            {
+                basket.scope = sc;
+                basket.laser = laser;
+                basket.showPanel = false;
+            }
+
+            if (!sc.gameObject.activeSelf)
+            {
+                sc.gameObject.SetActive(true);
+            }
+            return sc;
         }
 
         private static Canvas FindPrimarySceneCanvas()
@@ -1107,6 +1348,10 @@ namespace SurgiTwin.Surgical
 
         private void ClearBuiltAnatomy()
         {
+            if (sceneScope != null && builtScope == sceneScope && sceneScope.gameObject.activeSelf)
+            {
+                sceneScope.gameObject.SetActive(false);
+            }
             if (builtContainer != null)
             {
                 Destroy(builtContainer);
@@ -1114,6 +1359,7 @@ namespace SurgiTwin.Surgical
             }
             builtNetwork = null;
             builtScope = null;
+            builtMember4Loader = null;
 
             for (int i = 0; i < runtimeMeshes.Count; i++)
             {
@@ -1124,13 +1370,7 @@ namespace SurgiTwin.Surgical
             }
             runtimeMeshes.Clear();
 
-            if (controlsHintText != null)
-            {
-                Transform owner = controlsHintText.transform.parent != null && controlsHintText.transform.parent.name == "ScopeControlsHint"
-                    ? controlsHintText.transform.parent
-                    : controlsHintText.transform;
-                owner.gameObject.SetActive(false);
-            }
+            SetControlsHintVisible(false);
         }
     }
 }
