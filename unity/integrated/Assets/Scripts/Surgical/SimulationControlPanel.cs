@@ -143,6 +143,12 @@ namespace SurgiTwin.Surgical
 
         private void Update()
         {
+            EventSystem es = EventSystem.current;
+            if (es != null && es.sendNavigationEvents)
+            {
+                es.sendNavigationEvents = false;
+            }
+
             Keyboard kb = Keyboard.current;
             if (kb != null && kb[Key.P].wasPressedThisFrame)
             {

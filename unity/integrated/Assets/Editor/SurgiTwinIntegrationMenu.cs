@@ -250,15 +250,15 @@ namespace SurgiTwin.EditorTools
 
         private static void EnsureSurgicalHudAndControls(Scene scene, Canvas canvas, PackageScopeAnatomy pkgAnatomy)
         {
-            // ScopeControlsHint: bottom-centre, clear of StructurePanel (X<=0.185) and EndoscopePreviewPanel (X>=0.823).
+            // ScopeControlsHint: bottom-centre, clear of StructurePanel (X<=0.180) and EndoscopePreviewPanel (X>=0.823).
             Transform hintTr = canvas.transform.Find("ScopeControlsHint");
             if (hintTr != null)
             {
                 var rt = hintTr.GetComponent<RectTransform>();
                 if (rt != null)
                 {
-                    rt.anchorMin = new Vector2(0.194f, 0.015f);
-                    rt.anchorMax = new Vector2(0.800f, 0.090f);
+                    rt.anchorMin = new Vector2(0.188f, 0.015f);
+                    rt.anchorMax = new Vector2(0.812f, 0.088f);
                     rt.offsetMin = Vector2.zero;
                     rt.offsetMax = Vector2.zero;
                 }
@@ -266,7 +266,7 @@ namespace SurgiTwin.EditorTools
                 if (hintTmp != null)
                 {
                     hintTmp.text = PackageScopeAnatomy.ControlsHintText;
-                    hintTmp.fontSize = 18f;
+                    hintTmp.fontSize = 15f;
                     hintTmp.enableAutoSizing = false;
                     hintTmp.alignment = TextAlignmentOptions.Center;
                     hintTmp.textWrappingMode = TextWrappingModes.Normal;
@@ -275,7 +275,7 @@ namespace SurgiTwin.EditorTools
                 }
             }
 
-            // SimulationInstrumentHudBar: directly above ScopeControlsHint, strictly left of SessionHudPanel (X<0.708).
+            // SimulationInstrumentHudBar: widened directly above ScopeControlsHint, clear of EndoscopePreviewPanel (X>=0.823).
             Transform barTr = canvas.transform.Find("SimulationInstrumentHudBar");
             GameObject barGo;
             if (barTr == null)
@@ -291,8 +291,8 @@ namespace SurgiTwin.EditorTools
             }
 
             var barRt = barGo.GetComponent<RectTransform>();
-            barRt.anchorMin = new Vector2(0.194f, 0.098f);
-            barRt.anchorMax = new Vector2(0.698f, 0.156f);
+            barRt.anchorMin = new Vector2(0.188f, 0.095f);
+            barRt.anchorMax = new Vector2(0.812f, 0.160f);
             barRt.offsetMin = Vector2.zero;
             barRt.offsetMax = Vector2.zero;
 
@@ -312,7 +312,7 @@ namespace SurgiTwin.EditorTools
                 {
                     barTmp.text = "Simulation: standby (loads with centerlines.json)";
                 }
-                barTmp.fontSize = 18f;
+                barTmp.fontSize = 15f;
                 barTmp.enableAutoSizing = false;
                 barTmp.fontStyle = FontStyles.Bold;
                 barTmp.color = SurgiTwinBuildMenu.ColorCyanAccent;
@@ -362,8 +362,8 @@ namespace SurgiTwin.EditorTools
             }
 
             var tRt = toggleGo.GetComponent<RectTransform>();
-            tRt.anchorMin = new Vector2(0.194f, 0.164f);
-            tRt.anchorMax = new Vector2(0.365f, 0.206f);
+            tRt.anchorMin = new Vector2(0.715f, 0.672f);
+            tRt.anchorMax = new Vector2(0.990f, 0.712f);
             tRt.offsetMin = Vector2.zero;
             tRt.offsetMax = Vector2.zero;
 
@@ -380,8 +380,8 @@ namespace SurgiTwin.EditorTools
                 lRt.anchorMax = Vector2.one;
                 lRt.offsetMin = new Vector2(8f, 2f);
                 lRt.offsetMax = new Vector2(-8f, -2f);
-                toggleTmp.text = "Hide Sim Panel (P)";
-                toggleTmp.fontSize = 16f;
+                toggleTmp.text = "Hide Controls (P)";
+                toggleTmp.fontSize = 15f;
                 toggleTmp.enableAutoSizing = false;
                 toggleTmp.fontStyle = FontStyles.Bold;
                 toggleTmp.color = Color.white;
@@ -390,7 +390,7 @@ namespace SurgiTwin.EditorTools
                 toggleTmp.raycastTarget = false;
             }
 
-            // Collapsible Laser & Sim Control Panel in left-center viewport (clear of StructurePanel, banners, and HUD bars)
+            // Docked right-side workstation control panel (clear of SessionHudPanel above and EndoscopePreviewPanel below, leaves centre kidney open!)
             Transform panelTr = canvas.transform.Find("LaserSimControlPanel");
             GameObject panelGo;
             if (panelTr == null)
@@ -404,8 +404,8 @@ namespace SurgiTwin.EditorTools
             }
 
             var pRt = panelGo.GetComponent<RectTransform>();
-            pRt.anchorMin = new Vector2(0.194f, 0.214f);
-            pRt.anchorMax = new Vector2(0.455f, 0.808f);
+            pRt.anchorMin = new Vector2(0.715f, 0.325f);
+            pRt.anchorMax = new Vector2(0.990f, 0.665f);
             pRt.offsetMin = Vector2.zero;
             pRt.offsetMax = Vector2.zero;
 
@@ -518,6 +518,7 @@ namespace SurgiTwin.EditorTools
             string[] tracked =
             {
                 "BackButton", "ResetButton", "FocusButton", "ShowAllButton",
+                "ZoomInButton", "ZoomOutButton",
                 "StructurePanel", "SyntheticBanner", "GenericPlaceholderBanner",
                 "ScopeControlsHint", "SimulationInstrumentHudBar",
                 "LaserSimToggleButton", "LaserSimControlPanel"

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SurgiTwin.CameraControl;
 using SurgiTwin.Core;
 using SurgiTwin.Integration;
 using SurgiTwin.Patient;
@@ -244,6 +245,11 @@ namespace SurgiTwin.EditorTools
                         {
                             TMP_Text tmp = allTexts[tIdx];
                             if (tmp == null)
+                            {
+                                continue;
+                            }
+
+                            if (IsCompactWorkstationText(tmp.transform))
                             {
                                 continue;
                             }
@@ -594,27 +600,45 @@ namespace SurgiTwin.EditorTools
             }
         }
 
+        private static bool IsCompactWorkstationText(Transform tr)
+        {
+            while (tr != null)
+            {
+                string n = tr.name;
+                if (n == "LaserSimControlPanel" || n == "SimulationInstrumentHudBar" ||
+                    n == "ScopeControlsHint" || n == "SessionStatusChip" ||
+                    n == "ReportOutputText" || n == "ZoomInButton" || n == "ZoomOutButton")
+                {
+                    return true;
+                }
+                tr = tr.parent;
+            }
+            return false;
+        }
+
         internal static void PolishSurgicalEnvironmentLayout(Scene scene, Canvas canvas)
         {
-            // 1. Top-left legacy camera/navigation button column (Back, Reset, Focus, Show All)
-            // Region at 1920x1080: X=[16, 256], Y=[842, 1064]
-            PolishTopLeftColumnButton(canvas.transform.Find("BackButton"), new Vector2(16f, -16f), ColorNavySecondary);
-            PolishTopLeftColumnButton(canvas.transform.Find("ResetButton"), new Vector2(16f, -74f), ColorBluePrimary);
-            PolishTopLeftColumnButton(canvas.transform.Find("FocusButton"), new Vector2(16f, -132f), ColorBluePrimary);
-            PolishTopLeftColumnButton(canvas.transform.Find("ShowAllButton"), new Vector2(16f, -190f), ColorBluePrimary);
+            // 1. Top-left camera/navigation button column + Zoom+ / Zoom- buttons
+            // Region at 1920x1080: X=[16, 256], Y=[814, 1064]
+            PolishTopLeftColumnButton(canvas.transform.Find("BackButton"), new Vector2(16f, -16f), ColorNavySecondary, 240f, 44f);
+            PolishTopLeftColumnButton(canvas.transform.Find("ResetButton"), new Vector2(16f, -68f), ColorBluePrimary, 240f, 44f);
+            PolishTopLeftColumnButton(canvas.transform.Find("FocusButton"), new Vector2(16f, -120f), ColorBluePrimary, 240f, 44f);
+            PolishTopLeftColumnButton(canvas.transform.Find("ShowAllButton"), new Vector2(16f, -172f), ColorBluePrimary, 240f, 44f);
 
-            // 2. Left-middle structure visibility panel (strictly below ShowAllButton, left of centre/right panels)
-            // Region at 1920x1080: X=[15.4, 355.2], Y=[21.6, 826.2]
+            EnsureTopLeftZoomButtons(scene, canvas);
+
+            // 2. Left-middle structure visibility panel (strictly below Zoom+/- buttons, left of centre panels)
+            // Region at 1920x1080: X=[15.4, 345.6], Y=[21.6, 799.2]
             Transform structPanelTr = canvas.transform.Find("StructurePanel");
             if (structPanelTr != null)
             {
                 SetPanelColor(structPanelTr, ColorNavyBg);
-                ApplyRect(structPanelTr.GetComponent<RectTransform>(), new Vector2(0.008f, 0.020f), new Vector2(0.185f, 0.765f), Vector2.zero, Vector2.zero);
+                ApplyRect(structPanelTr.GetComponent<RectTransform>(), new Vector2(0.008f, 0.020f), new Vector2(0.180f, 0.740f), Vector2.zero, Vector2.zero);
                 VerticalLayoutGroup vlg = structPanelTr.GetComponent<VerticalLayoutGroup>();
                 if (vlg != null)
                 {
-                    vlg.padding = new RectOffset(12, 12, 12, 12);
-                    vlg.spacing = 8f;
+                    vlg.padding = new RectOffset(10, 10, 10, 10);
+                    vlg.spacing = 6f;
                     vlg.childAlignment = TextAnchor.UpperLeft;
                     vlg.childControlWidth = true;
                     vlg.childControlHeight = true;
@@ -623,12 +647,11 @@ namespace SurgiTwin.EditorTools
                 }
             }
 
-            // 3. Top-centre banner row for SYNTHETIC/data_warning (2 lines max -> height ~74px at 24pt + Ellipsis)
-            // Region at 1920x1080: X=[276.5, 1340.2], Y=[990.4, 1063.8]
+            // 3. Top-centre banner row for SYNTHETIC/data_warning
             Transform synthBannerTr = canvas.transform.Find("SyntheticBanner");
             if (synthBannerTr != null)
             {
-                ApplyRect(synthBannerTr.GetComponent<RectTransform>(), new Vector2(0.144f, 0.917f), new Vector2(0.698f, 0.985f), Vector2.zero, Vector2.zero);
+                ApplyRect(synthBannerTr.GetComponent<RectTransform>(), new Vector2(0.144f, 0.917f), new Vector2(0.708f, 0.985f), Vector2.zero, Vector2.zero);
                 TMP_Text synthTmp = synthBannerTr.GetComponent<TMP_Text>();
                 if (synthTmp != null)
                 {
@@ -638,7 +661,6 @@ namespace SurgiTwin.EditorTools
             }
 
             // 4. Top-centre thin research disclaimer strip directly below SyntheticBanner
-            // Region at 1920x1080: X=[276.5, 1340.2], Y=[936.4, 981.7]
             Transform hudRoot = canvas.transform.Find("SurgiTwinSessionHudUI");
             if (hudRoot != null)
             {
@@ -647,7 +669,7 @@ namespace SurgiTwin.EditorTools
                 Transform disclaimerTr = hudRoot.Find("PersistentResearchDisclaimer");
                 if (disclaimerTr != null)
                 {
-                    ApplyRect(disclaimerTr.GetComponent<RectTransform>(), new Vector2(0.144f, 0.867f), new Vector2(0.698f, 0.909f), Vector2.zero, Vector2.zero);
+                    ApplyRect(disclaimerTr.GetComponent<RectTransform>(), new Vector2(0.144f, 0.867f), new Vector2(0.708f, 0.909f), Vector2.zero, Vector2.zero);
                     TMP_Text disclaimerTmp = disclaimerTr.GetComponent<TMP_Text>();
                     if (disclaimerTmp != null)
                     {
@@ -656,46 +678,110 @@ namespace SurgiTwin.EditorTools
                     }
                 }
 
-                // 5. Top-right session chip + stacked report buttons + report output
-                // Region at 1920x1080: X=[1359.4, 1900.8], Y=[370.4, 1063.8] (30px gap above 320x320 bottom-right endoscope!)
+                // 5. Compact top-right session chip + report buttons (leaves middle-right Y=[0.325, 0.712] clear for docked controls)
                 Transform hudPanelTr = hudRoot.Find("SessionHudPanel");
                 if (hudPanelTr != null)
                 {
                     SetPanelColor(hudPanelTr, ColorNavyBg);
-                    ApplyRect(hudPanelTr.GetComponent<RectTransform>(), new Vector2(0.708f, 0.343f), new Vector2(0.990f, 0.985f), Vector2.zero, Vector2.zero);
+                    ApplyRect(hudPanelTr.GetComponent<RectTransform>(), new Vector2(0.715f, 0.720f), new Vector2(0.990f, 0.985f), Vector2.zero, Vector2.zero);
 
                     Transform statusChipTr = hudPanelTr.Find("SessionStatusChip");
                     if (statusChipTr != null)
                     {
-                        ApplyRect(statusChipTr.GetComponent<RectTransform>(), new Vector2(0.04f, 0.78f), new Vector2(0.96f, 0.97f), Vector2.zero, Vector2.zero);
-                        ConfigureTmp(statusChipTr.GetComponent<TMP_Text>(), MinBodyFontSize, ColorCyanAccent, FontStyles.Bold, TextAlignmentOptions.TopLeft, MinBodyFontSize);
+                        ApplyRect(statusChipTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.65f), new Vector2(0.97f, 0.97f), Vector2.zero, Vector2.zero);
+                        ConfigureTmp(statusChipTr.GetComponent<TMP_Text>(), 17f, ColorCyanAccent, FontStyles.Bold, TextAlignmentOptions.TopLeft, 18f);
                     }
 
                     Transform endBtnTr = hudPanelTr.Find("EndSessionAndReportButton");
                     if (endBtnTr != null)
                     {
-                        ApplyRect(endBtnTr.GetComponent<RectTransform>(), new Vector2(0.04f, 0.62f), new Vector2(0.96f, 0.75f), Vector2.zero, Vector2.zero);
-                        PolishButton(endBtnTr.GetComponent<Button>(), ColorBluePrimary, MinButtonFontSize);
+                        ApplyRect(endBtnTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.42f), new Vector2(0.97f, 0.62f), Vector2.zero, Vector2.zero);
+                        PolishButton(endBtnTr.GetComponent<Button>(), ColorBluePrimary, 20f);
                     }
 
                     Transform backListBtnTr = hudPanelTr.Find("BackToPatientListButton");
                     if (backListBtnTr != null)
                     {
-                        ApplyRect(backListBtnTr.GetComponent<RectTransform>(), new Vector2(0.04f, 0.47f), new Vector2(0.96f, 0.60f), Vector2.zero, Vector2.zero);
-                        PolishButton(backListBtnTr.GetComponent<Button>(), ColorNavySecondary, MinButtonFontSize);
+                        ApplyRect(backListBtnTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.21f), new Vector2(0.97f, 0.39f), Vector2.zero, Vector2.zero);
+                        PolishButton(backListBtnTr.GetComponent<Button>(), ColorNavySecondary, 20f);
                     }
 
                     Transform reportOutTr = hudPanelTr.Find("ReportOutputText");
                     if (reportOutTr != null)
                     {
-                        ApplyRect(reportOutTr.GetComponent<RectTransform>(), new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.44f), Vector2.zero, Vector2.zero);
-                        ConfigureTmp(reportOutTr.GetComponent<TMP_Text>(), MinBodyFontSize, ColorWhiteText, FontStyles.Normal, TextAlignmentOptions.TopLeft, MinBodyFontSize);
+                        ApplyRect(reportOutTr.GetComponent<RectTransform>(), new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero);
+                        ConfigureTmp(reportOutTr.GetComponent<TMP_Text>(), 15f, ColorWhiteText, FontStyles.Normal, TextAlignmentOptions.TopLeft, 16f);
                     }
                 }
             }
 
-            // 6. Ensure EndoscopeCameraRig uses bottom-right 320x320 with 20px margin (Y=[20, 340], strictly below SessionHudPanel Y>=370.4)
+            // 6. Ensure EndoscopeCameraRig uses bottom-right 320x320 with 20px margin (X=[1580, 1900], Y=[20, 340])
             ConfigureEndoscopeRigs(scene);
+        }
+
+        private static void EnsureTopLeftZoomButtons(Scene scene, Canvas canvas)
+        {
+            OrbitCameraController orbit = null;
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                orbit = rootGo.GetComponentInChildren<OrbitCameraController>(true);
+                if (orbit != null) break;
+            }
+
+            ConfigureZoomButton(canvas, "ZoomInButton", "Zoom +", new Vector2(16f, -224f), orbit, +1.5f);
+            ConfigureZoomButton(canvas, "ZoomOutButton", "Zoom -", new Vector2(140f, -224f), orbit, -1.5f);
+        }
+
+        private static void ConfigureZoomButton(
+            Canvas canvas,
+            string buttonName,
+            string caption,
+            Vector2 topLeftPos,
+            OrbitCameraController orbit,
+            float stepDelta)
+        {
+            Transform tr = canvas.transform.Find(buttonName);
+            GameObject go;
+            if (tr == null)
+            {
+                go = new GameObject(buttonName, typeof(RectTransform), typeof(Image), typeof(Button));
+                go.transform.SetParent(canvas.transform, false);
+                var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+                lblGo.transform.SetParent(go.transform, false);
+            }
+            else
+            {
+                go = tr.gameObject;
+            }
+
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.sizeDelta = new Vector2(116f, 42f);
+            rt.anchoredPosition = topLeftPos;
+
+            go.GetComponent<Image>().color = ColorNavySecondary;
+            Button btn = go.GetComponent<Button>();
+            btn.targetGraphic = go.GetComponent<Image>();
+
+            TMP_Text tmp = go.GetComponentInChildren<TMP_Text>(true);
+            if (tmp != null)
+            {
+                ApplyRect(tmp.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(4f, 2f), new Vector2(-4f, -2f));
+                tmp.text = caption;
+                ConfigureTmp(tmp, 18f, ColorWhiteText, FontStyles.Bold, TextAlignmentOptions.Center, 20f);
+                tmp.raycastTarget = false;
+            }
+
+            while (btn.onClick.GetPersistentEventCount() > 0)
+            {
+                UnityEventTools.RemovePersistentListener(btn.onClick, 0);
+            }
+            if (orbit != null)
+            {
+                UnityEventTools.AddFloatPersistentListener(btn.onClick, orbit.ZoomBy, stepDelta);
+            }
         }
 
         internal static void ConfigureEndoscopeRigs(Scene scene)
@@ -735,7 +821,7 @@ namespace SurgiTwin.EditorTools
             }
         }
 
-        private static void PolishTopLeftColumnButton(Transform btnTr, Vector2 topLeftAnchoredPos, Color bgColor)
+        private static void PolishTopLeftColumnButton(Transform btnTr, Vector2 topLeftAnchoredPos, Color bgColor, float width = 240f, float height = 48f)
         {
             if (btnTr == null)
             {
@@ -748,7 +834,7 @@ namespace SurgiTwin.EditorTools
                 rt.anchorMin = new Vector2(0f, 1f);
                 rt.anchorMax = new Vector2(0f, 1f);
                 rt.pivot = new Vector2(0f, 1f);
-                rt.sizeDelta = new Vector2(240f, 48f);
+                rt.sizeDelta = new Vector2(width, height);
                 rt.anchoredPosition = topLeftAnchoredPos;
             }
 

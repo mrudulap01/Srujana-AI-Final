@@ -45,8 +45,6 @@ namespace SurgiTwin.Surgical
 
         public bool LightEnabled => lightEnabled;
         public float LightBrightness => lightBrightness;
-        public bool IsEndoscopeMain => isEndoscopeMain;
-        public bool EffectsEnabled => effectsEnabled;
 
         [Header("Visibility Effects (purely visual simulated effect - not real optics/fluid)")]
         [SerializeField] private bool effectsEnabled = true;

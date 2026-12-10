@@ -157,6 +157,8 @@ MonoBehaviour:
   farClip: 0.5
   fieldOfView: 90
   renderTextureSize: 512
+  lightEnabled: 1
+  lightBrightness: 0.28
   spotLightIntensity: 0.0025
   pointFillIntensity: 0.0004
   spotRangeMetres: 0.06
