@@ -73,6 +73,10 @@ namespace SurgiTwin.Simulation.Basket
         public int InsideCount { get { return insidePrev.Count; } }
         public int RetrievedCount { get; private set; }
         public double RetrievedVolumeMm3 { get; private set; }
+        public bool HasOversizedHeld { get; private set; }
+        public float LargestHeldSizeM { get; private set; }
+        public string LastStatusMessage { get { return message; } }
+        public string NearestDiagnostic { get { return diag; } }
 
         float CageLengthM { get { return cageLength * (0.25f + 0.75f * Openness); } }
         float MaxRadius { get { return 0.5f * maxOpenDiameter; } }
@@ -105,7 +109,7 @@ namespace SurgiTwin.Simulation.Basket
         Material lineMat;
         int wallMask, blockMask, bodyMask;
         float defaultMinDepth;
-        bool wasOpen, hasHint;
+        bool wasOpen, hasHint, openHeldThisFrame;
         Vector3 hintPoint;
         string message = "", diag = "";
         float messageUntil, nextBlockMsg;
@@ -167,6 +171,7 @@ namespace SurgiTwin.Simulation.Basket
             bool closing = false;
             if (openHeld && !closeHeld) Openness += openSpeed * mult * dt;
             else if (closeHeld && !openHeld) { Openness -= openSpeed * mult * dt; closing = true; }
+            openHeldThisFrame = openHeld && !closeHeld;
 
             OpenLimit = ComputeOpenLimit();
             Openness = Mathf.Max(MinOpenness(), Mathf.Min(Mathf.Clamp01(Openness), OpenLimit));
@@ -179,6 +184,29 @@ namespace SurgiTwin.Simulation.Basket
             UpdateHeldPoses();
             CheckRetrieval();
             UpdateVisuals();
+        }
+
+        /// <summary>Public wrapper allowing UI buttons to swap between laser fibre and basket.</summary>
+        public void SwapChannel() { TrySwap(); }
+
+        /// <summary>Releases all currently gripped fragments immediately (UI fallback for R key).</summary>
+        public void ReleaseAllHeld()
+        {
+            if (held.Count == 0) return;
+            for (int i = held.Count - 1; i >= 0; i--)
+            {
+                Held h = held[i];
+                held.RemoveAt(i);
+                if (h.body != null)
+                {
+                    h.body.Release();
+                    if (FragmentReleased != null) FragmentReleased(h.body);
+                }
+            }
+            HasOversizedHeld = false;
+            LargestHeldSizeM = 0f;
+            if (scope != null) scope.minDepth = defaultMinDepth;
+            Say("Released held fragment(s).");
         }
 
         // ------------------------------------------------------------------
@@ -478,7 +506,9 @@ namespace SurgiTwin.Simulation.Basket
             {
                 Held h = held[i];
                 if (h.body == null) { held.RemoveAt(i); continue; }
-                if (Openness > h.gripOpenness + 0.08f)
+                bool openedEnough = Openness > h.gripOpenness + 0.08f;
+                bool cappedWhileOpening = openHeldThisFrame && Openness >= OpenLimit - 0.015f;
+                if (openedEnough || cappedWhileOpening)
                 {
                     StoneBody b = h.body;
                     held.RemoveAt(i);
@@ -506,8 +536,14 @@ namespace SurgiTwin.Simulation.Basket
         void CheckRetrieval()
         {
             bool oversize = false;
+            float maxSz = 0f;
             for (int i = 0; i < held.Count; i++)
+            {
+                if (held[i].sizeM > maxSz) maxSz = held[i].sizeM;
                 if (held[i].sizeM > maxExtractableSizeM) oversize = true;
+            }
+            HasOversizedHeld = oversize;
+            LargestHeldSizeM = maxSz;
 
             // a piece too big for the sheath stops the withdrawal at the extraction depth
             scope.minDepth = oversize ? Mathf.Max(defaultMinDepth, extractionDepthM) : defaultMinDepth;

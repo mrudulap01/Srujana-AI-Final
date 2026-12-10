@@ -44,7 +44,7 @@ namespace SurgiTwin.Surgical
         private const string GenericPlaceholderText = "GENERIC PLACEHOLDER lumen - not from the CT";
         public const string ControlsHintText =
             "W/S advance  |  A/D roll  |  Arrows bend  |  C straighten  |  Shift fine  |  Space stop  |  0-3 branch\n" +
-            "L ready  |  E/Q fibre/basket  |  F fire/grip  |  B swap basket  |  R open  |  Tab endoscope  |  G effects";
+            "L ready  |  E/Q fibre/basket  |  F fire/grip  |  B swap  |  R release/open  |  K wire  |  H sheath  |  I pump  |  Tab PIP  |  G fx";
 
         [Header("Loader Selection")]
         [SerializeField] private bool useMember4Loader = true;
@@ -156,6 +156,45 @@ namespace SurgiTwin.Surgical
             if (success)
             {
                 BuildFromLoadedPackage();
+                FrameLoadedAnatomy();
+            }
+        }
+
+        private void FrameLoadedAnatomy()
+        {
+            var orbit = FindFirstObjectByType<SurgiTwin.CameraControl.OrbitCameraController>();
+            if (orbit == null) return;
+
+            bool hasBounds = false;
+            Bounds combined = default;
+
+            if (packageLoader != null && packageLoader.LoadedStructureRoots != null)
+            {
+                foreach (GameObject root in packageLoader.LoadedStructureRoots.Values)
+                {
+                    if (root == null || !root.activeInHierarchy) continue;
+                    foreach (Renderer r in root.GetComponentsInChildren<Renderer>(false))
+                    {
+                        if (!r.enabled) continue;
+                        if (!hasBounds) { combined = r.bounds; hasBounds = true; }
+                        else combined.Encapsulate(r.bounds);
+                    }
+                }
+            }
+
+            if (!hasBounds && builtContainer != null)
+            {
+                foreach (Renderer r in builtContainer.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (!r.enabled) continue;
+                    if (!hasBounds) { combined = r.bounds; hasBounds = true; }
+                    else combined.Encapsulate(r.bounds);
+                }
+            }
+
+            if (hasBounds && combined.size.sqrMagnitude > 1e-6f)
+            {
+                orbit.FrameAsHome(combined);
             }
         }
 
@@ -1028,8 +1067,8 @@ namespace SurgiTwin.Surgical
                         "GenericPlaceholderBanner",
                         GenericPlaceholderText,
                         new Color(0.133f, 0.827f, 0.933f, 1f),
-                        new Vector2(0.194f, 0.818f),
-                        new Vector2(0.698f, 0.859f));
+                        new Vector2(0.188f, 0.818f),
+                        new Vector2(0.708f, 0.859f));
                 }
             }
 
@@ -1047,15 +1086,15 @@ namespace SurgiTwin.Surgical
                         "ScopeControlsHint",
                         ControlsHintText,
                         Color.white,
-                        new Vector2(0.194f, 0.015f),
-                        new Vector2(0.800f, 0.090f));
+                        new Vector2(0.188f, 0.015f),
+                        new Vector2(0.812f, 0.088f));
                 }
             }
 
             if (controlsHintText != null)
             {
                 controlsHintText.text = ControlsHintText;
-                controlsHintText.fontSize = 18f;
+                controlsHintText.fontSize = 15f;
             }
         }
 

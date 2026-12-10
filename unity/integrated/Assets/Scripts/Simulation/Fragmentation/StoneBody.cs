@@ -28,6 +28,8 @@ namespace SurgiTwin.Simulation.Fragmentation
             get { return ComputeMaxExtentM(); }
         }
 
+        int preCaptureLayer = -1;
+
         public bool smoothDisplay = true;
 
         Mesh cachedExtentMesh;
@@ -228,6 +230,9 @@ namespace SurgiTwin.Simulation.Fragmentation
         public void Capture()
         {
             if (IsRetrieved || Status == FragmentStatus.Captured) return;
+            preCaptureLayer = gameObject.layer;
+            // Move held stone/fragment off Stone layer so ScopeController collision queries never lock on held cargo.
+            gameObject.layer = FragmentLayer();
             Rigidbody rb = GetComponent<Rigidbody>();
             if (rb == null)
             {

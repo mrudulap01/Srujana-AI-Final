@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Events;
 using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
@@ -15,12 +16,20 @@ using UnityEngine.UI;
 namespace SurgiTwin.Surgical
 {
     /// <summary>
-    /// Collapsible non-overlapping uGUI control & telemetry panel for LaserMachine,
-    /// FragmentManager, BasketController, and ScopeController inside SurgicalEnvironment.
+    /// Docked workstation uGUI control & telemetry panel for LaserMachine, BasketController,
+    /// Scope navigation, InstrumentKit accessories, Fluid simulation, and Endoscope lighting.
     /// Calls Member 4's public simulation APIs without modifying Assets/Scripts/Simulation.
     /// </summary>
     public class SimulationControlPanel : MonoBehaviour
     {
+        public enum PanelTab
+        {
+            All = 0,
+            Tools = 1,
+            Laser = 2,
+            BasketAndLight = 3
+        }
+
         [SerializeField] private PackageScopeAnatomy scopeAnatomy;
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private Button toggleButton;
@@ -28,8 +37,8 @@ namespace SurgiTwin.Surgical
         [SerializeField] private RectTransform contentRoot;
         [SerializeField] private bool startExpanded = true;
 
-        private static readonly Color ColorCard = new Color(0.067f, 0.110f, 0.239f, 0.94f);
         private static readonly Color ColorSection = new Color(0.090f, 0.145f, 0.300f, 0.95f);
+        private static readonly Color ColorAlertBg = new Color(0.320f, 0.140f, 0.060f, 0.96f);
         private static readonly Color ColorBlue = new Color(0.122f, 0.435f, 0.922f, 1f);
         private static readonly Color ColorSlate = new Color(0.160f, 0.220f, 0.400f, 1f);
         private static readonly Color ColorCyan = new Color(0.133f, 0.827f, 0.933f, 1f);
@@ -43,36 +52,58 @@ namespace SurgiTwin.Surgical
         private bool mouseStartedOverUi;
         private bool pausedLaserInput;
         private float nextRefreshTime;
+        private PanelTab activeTab = PanelTab.All;
 
         private LaserMachine boundLaser;
         private int lastProfileCount = -1;
         private int lastProfileIndex = -1;
         private int lastFibreCount = -1;
 
-        // UI controls
+        // Tab & section boxes
+        private readonly List<(Button btn, Image img, PanelTab tab)> tabButtons = new List<(Button, Image, PanelTab)>();
+        private RectTransform alertBox;
+        private TMP_Text alertText;
+        private Button alertUnblockBtn;
+        private TMP_Text alertUnblockLabel;
+
+        private RectTransform scopeToolsBox;
+        private RectTransform laserBox;
+        private RectTransform basketBox;
+        private RectTransform lightBox;
+        private RectTransform stoneBox;
+
+        // Laser controls
         private Button readyButton;
         private TMP_Text readyButtonText;
         private Image readyButtonImage;
-
         private Transform profileButtonsRow;
         private readonly List<(Button btn, Image img, int index)> profileButtons = new List<(Button, Image, int)>();
-
         private TMP_Text energyLabel;
         private Slider energySlider;
         private TMP_Text frequencyLabel;
         private Slider frequencySlider;
         private TMP_Text durationLabel;
         private Slider durationSlider;
-
         private Transform fibreButtonsRow;
         private readonly List<(Button btn, Image img, float diameterUm)> fibreButtons = new List<(Button, Image, float)>();
-
         private TMP_Text laserTelemetryText;
-        private TMP_Text laserBlockText;
+
+        // Stone & Basket
         private TMP_Text stoneTelemetryText;
         private TMP_Text scopeBasketTelemetryText;
+        private Image channelSwapBtnImg;
+        private TMP_Text channelSwapBtnLabel;
+        private Button releaseHeldBtn;
+
+        // Scope & Accessories
         private TMP_Text accessoriesTelemetryText;
         private Image gwBtnImage, sheathBtnImage, stentBtnImage, pumpBtnImage;
+        private Image trunkBtnImg, upperBtnImg, midBtnImg, lowBtnImg;
+
+        // Optics & Light
+        private Image lightToggleImg, fxToggleImg;
+        private TMP_Text lightToggleLabel, brightnessLabel, fxToggleLabel;
+        private Slider brightnessSlider;
 
         private Sprite whiteSprite;
 
@@ -170,6 +201,7 @@ namespace SurgiTwin.Surgical
         public void ToggleExpanded()
         {
             SetExpanded(!isExpanded);
+            ClearUiSelection();
         }
 
         public void SetExpanded(bool expanded)
@@ -181,12 +213,20 @@ namespace SurgiTwin.Surgical
             }
             if (toggleButtonText != null)
             {
-                toggleButtonText.text = expanded ? "Hide Sim Panel (P)" : "Laser & Sim Panel (P)";
+                toggleButtonText.text = expanded ? "Hide Controls (P)" : "Show Controls (P)";
             }
             if (expanded)
             {
                 nextRefreshTime = 0f;
                 RefreshUi();
+            }
+        }
+
+        private static void ClearUiSelection()
+        {
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
             }
         }
 
@@ -202,11 +242,29 @@ namespace SurgiTwin.Surgical
         private LaserMachine ResolveLaser()
         {
             ScopeController sc = ResolveScope();
-            if (sc != null)
+            return sc != null ? sc.GetComponent<LaserMachine>() : FindFirstObjectByType<LaserMachine>();
+        }
+
+        private EndoscopeCameraRig ResolveRig()
+        {
+            return FindFirstObjectByType<EndoscopeCameraRig>();
+        }
+
+        private void SetTab(PanelTab tab)
+        {
+            activeTab = tab;
+            foreach (var entry in tabButtons)
             {
-                return sc.GetComponent<LaserMachine>();
+                entry.img.color = entry.tab == activeTab ? ColorBlue : ColorSlate;
             }
-            return FindFirstObjectByType<LaserMachine>();
+
+            bool all = activeTab == PanelTab.All;
+            if (scopeToolsBox != null) scopeToolsBox.gameObject.SetActive(all || activeTab == PanelTab.Tools);
+            if (laserBox != null) laserBox.gameObject.SetActive(all || activeTab == PanelTab.Laser);
+            if (stoneBox != null) stoneBox.gameObject.SetActive(all || activeTab == PanelTab.Laser || activeTab == PanelTab.BasketAndLight);
+            if (basketBox != null) basketBox.gameObject.SetActive(all || activeTab == PanelTab.BasketAndLight);
+            if (lightBox != null) lightBox.gameObject.SetActive(all || activeTab == PanelTab.BasketAndLight);
+            RefreshUi();
         }
 
         private void EnsureUiBuilt()
@@ -223,105 +281,209 @@ namespace SurgiTwin.Surgical
             }
             builtUi = true;
 
-            // Clear any stale runtime children before building.
             for (int i = contentRoot.childCount - 1; i >= 0; i--)
             {
                 Destroy(contentRoot.GetChild(i).gameObject);
             }
 
-            // Header
-            AddTextRow(contentRoot, "Header", "LASER & SIMULATION CONTROLS (UNCALIBRATED)", 16f, FontStyles.Bold, ColorCyan);
+            // Header + quick mode filter tabs
+            AddTextRow(contentRoot, "Header", "WORKSTATION CONTROLS (SIMULATED / UNCALIBRATED)", 14f, FontStyles.Bold, ColorCyan);
+            Transform tabRow = AddHorizontalRow(contentRoot, "TabRow", 26f);
+            AddTabButton(tabRow, "TabAll", "All", PanelTab.All);
+            AddTabButton(tabRow, "TabTools", "Tools", PanelTab.Tools);
+            AddTabButton(tabRow, "TabLaser", "Laser", PanelTab.Laser);
+            AddTabButton(tabRow, "TabBasket", "Basket & Light", PanelTab.BasketAndLight);
 
-            // Section 1: Laser Machine
-            RectTransform laserBox = AddSectionBox(contentRoot, "LaserSection");
-            AddTextRow(laserBox, "LaserTitle", "1. Laser Machine", 15f, FontStyles.Bold, Color.white);
+            // Live status / unlock alert banner (hidden when clear)
+            alertBox = AddSectionBox(contentRoot, "AlertBox", ColorAlertBg);
+            alertText = AddTextRow(alertBox, "AlertText", "", 13f, FontStyles.Bold, ColorAmber);
+            (alertUnblockBtn, _, alertUnblockLabel) = AddButton(alertBox, "UnblockBtn", "Fix Lock", ColorAmber, 28f);
+            alertUnblockBtn.onClick.AddListener(HandleAlertAction);
+            alertBox.gameObject.SetActive(false);
 
-            (readyButton, readyButtonImage, readyButtonText) = AddButton(laserBox, "ReadyButton", "LASER: STANDBY (Click or L)", ColorSlate, 34f);
+            // Endoscope Lighting & Camera Controls (first so easy to dim light!)
+            lightBox = AddSectionBox(contentRoot, "OpticsSection", ColorSection);
+            AddTextRow(lightBox, "LightTitle", "Endoscope Optics & Light", 14f, FontStyles.Bold, Color.white);
+            Transform lightBtnRow = AddHorizontalRow(lightBox, "LightBtnRow", 28f);
+            (Button ltBtn, Image ltImg, TMP_Text ltLbl) = AddButton(lightBtnRow, "LightToggleBtn", "Light: ON", ColorGreen, 28f);
+            lightToggleImg = ltImg;
+            lightToggleLabel = ltLbl;
+            ltBtn.onClick.AddListener(() => { ResolveRig()?.ToggleLight(); ClearUiSelection(); RefreshUi(); });
+
+            (Button pipBtn, _, _) = AddButton(lightBtnRow, "SwapPipBtn", "Swap PIP (Tab)", ColorBlue, 28f);
+            pipBtn.onClick.AddListener(() => { ResolveRig()?.SwapViews(); ClearUiSelection(); RefreshUi(); });
+
+            (Button fxBtn, Image fxImg, TMP_Text fxLbl) = AddButton(lightBtnRow, "FxBtn", "FX: ON (G)", ColorSlate, 28f);
+            fxToggleImg = fxImg;
+            fxToggleLabel = fxLbl;
+            fxBtn.onClick.AddListener(() => { ResolveRig()?.ToggleEffects(); ClearUiSelection(); RefreshUi(); });
+
+            (brightnessLabel, brightnessSlider) = AddSliderRow(lightBox, "LightBrightness", "Light Brightness: 28%", 0f, 1f, val =>
+            {
+                if (suppressSliderCallbacks) return;
+                EndoscopeCameraRig r = ResolveRig();
+                if (r != null)
+                {
+                    r.SetLightBrightness(val);
+                    RefreshUi();
+                }
+            });
+
+            // Scope Navigation & RIRS Instruments
+            scopeToolsBox = AddSectionBox(contentRoot, "ToolsSection", ColorSection);
+            AddTextRow(scopeToolsBox, "ToolsTitle", "Scope Paths & Instruments", 14f, FontStyles.Bold, Color.white);
+            Transform pathRow = AddHorizontalRow(scopeToolsBox, "PathRow", 26f);
+            (_, trunkBtnImg, _) = AddPathBtn(pathRow, "Trunk (0)", -1);
+            (_, upperBtnImg, _) = AddPathBtn(pathRow, "Upper (1)", 0);
+            (_, midBtnImg, _) = AddPathBtn(pathRow, "Med (2)", 1);
+            (_, lowBtnImg, _) = AddPathBtn(pathRow, "Low (3)", 2);
+
+            Transform chRow = AddHorizontalRow(scopeToolsBox, "ChannelRow", 28f);
+            (Button swapBtn, Image swapImg, TMP_Text swapLbl) = AddButton(chRow, "SwapChannelBtn", "Tool: Laser (B swaps)", ColorBlue, 28f);
+            channelSwapBtnImg = swapImg;
+            channelSwapBtnLabel = swapLbl;
+            swapBtn.onClick.AddListener(() =>
+            {
+                ScopeController sc = ResolveScope();
+                sc?.GetComponent<BasketController>()?.SwapChannel();
+                ClearUiSelection();
+                RefreshUi();
+            });
+            (Button saveBtn, _, _) = AddButton(chRow, "SaveReplayBtn", "Save Log (F9)", ColorSlate, 28f);
+            saveBtn.onClick.AddListener(() =>
+            {
+                SessionRecorder rec = FindFirstObjectByType<SessionRecorder>();
+                rec?.Save();
+                ClearUiSelection();
+            });
+
+            Transform accRow = AddHorizontalRow(scopeToolsBox, "AccRow", 26f);
+            (Button gwBtn, Image gwImg, _) = AddButton(accRow, "GwBtn", "Wire (K)", ColorSlate, 26f);
+            gwBtnImage = gwImg;
+            gwBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.guidewire?.ToggleMode(); ClearUiSelection(); RefreshUi(); });
+            (Button shBtn, Image shImg, _) = AddButton(accRow, "ShBtn", "Sheath (H)", ColorSlate, 26f);
+            sheathBtnImage = shImg;
+            shBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.accessSheath?.Toggle(); ClearUiSelection(); RefreshUi(); });
+            (Button stBtn, Image stImg, _) = AddButton(accRow, "StBtn", "Stent (J)", ColorSlate, 26f);
+            stentBtnImage = stImg;
+            stBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.djStent?.Toggle(); ClearUiSelection(); RefreshUi(); });
+
+            Transform irrRow = AddHorizontalRow(scopeToolsBox, "IrrRow", 26f);
+            (Button pmpBtn, Image pmpImg, _) = AddButton(irrRow, "PumpBtn", "Pump (I)", ColorSlate, 26f);
+            pumpBtnImage = pmpImg;
+            pmpBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.irrigation?.TogglePump(); ClearUiSelection(); RefreshUi(); });
+            (Button dnBtn, _, _) = AddButton(irrRow, "PresDnBtn", "- Pres [", ColorSlate, 26f);
+            dnBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.irrigation?.StepPressure(-1); ClearUiSelection(); RefreshUi(); });
+            (Button upBtn, _, _) = AddButton(irrRow, "PresUpBtn", "+ Pres ]", ColorSlate, 26f);
+            upBtn.onClick.AddListener(() => { ResolveScope()?.GetComponent<InstrumentKit>()?.irrigation?.StepPressure(+1); ClearUiSelection(); RefreshUi(); });
+            accessoriesTelemetryText = AddTextRow(scopeToolsBox, "AccTelemetry", "Accessories idle.", 12f, FontStyles.Normal, Color.white);
+
+            // Basket Section
+            basketBox = AddSectionBox(contentRoot, "BasketSection", ColorSection);
+            AddTextRow(basketBox, "BasketTitle", "Retrieval Basket (Swap with B)", 14f, FontStyles.Bold, Color.white);
+            Transform bRow = AddHorizontalRow(basketBox, "BasketActionRow", 28f);
+            (Button relBtn, _, _) = AddButton(bRow, "ReleaseHeldBtn", "Release Held (R)", ColorRed, 28f);
+            releaseHeldBtn = relBtn;
+            relBtn.onClick.AddListener(() =>
+            {
+                ResolveScope()?.GetComponent<BasketController>()?.ReleaseAllHeld();
+                ClearUiSelection();
+                RefreshUi();
+            });
+            (Button extBBtn, _, _) = AddButton(bRow, "BasketSwapBtn", "Swap Laser/Basket (B)", ColorSlate, 28f);
+            extBBtn.onClick.AddListener(() =>
+            {
+                ResolveScope()?.GetComponent<BasketController>()?.SwapChannel();
+                ClearUiSelection();
+                RefreshUi();
+            });
+            scopeBasketTelemetryText = AddTextRow(basketBox, "ScopeBasketTelemetry", "Waiting for Scope...", 12f, FontStyles.Normal, Color.white);
+
+            // Laser Machine Section
+            laserBox = AddSectionBox(contentRoot, "LaserSection", ColorSection);
+            AddTextRow(laserBox, "LaserTitle", "Laser Lithotripsy", 14f, FontStyles.Bold, Color.white);
+
+            (readyButton, readyButtonImage, readyButtonText) = AddButton(laserBox, "ReadyButton", "LASER: STANDBY (Click or L)", ColorSlate, 30f);
             readyButton.onClick.AddListener(() =>
             {
                 LaserMachine l = ResolveLaser();
                 if (l != null)
                 {
                     l.SetReady(!l.IsReady);
+                    ClearUiSelection();
                     RefreshUi();
                 }
             });
 
-            AddTextRow(laserBox, "ProfileLabel", "Laser Profile:", 13f, FontStyles.Normal, Color.white);
-            profileButtonsRow = AddHorizontalRow(laserBox, "ProfileButtonsRow", 30f);
-
+            profileButtonsRow = AddHorizontalRow(laserBox, "ProfileButtonsRow", 26f);
             (energyLabel, energySlider) = AddSliderRow(laserBox, "Energy", "Pulse energy: 0.80 J", 0.05f, 6f, val =>
             {
                 if (suppressSliderCallbacks) return;
                 LaserMachine l = ResolveLaser();
-                if (l != null)
-                {
-                    l.SetEnergy(Mathf.Round(val * 20f) / 20f);
-                    RefreshUi();
-                }
+                if (l != null) { l.SetEnergy(Mathf.Round(val * 20f) / 20f); RefreshUi(); }
             });
-
             (frequencyLabel, frequencySlider) = AddSliderRow(laserBox, "Frequency", "Frequency: 10 Hz", 1f, 80f, val =>
             {
                 if (suppressSliderCallbacks) return;
                 LaserMachine l = ResolveLaser();
-                if (l != null)
-                {
-                    l.SetFrequency(Mathf.Round(val));
-                    RefreshUi();
-                }
+                if (l != null) { l.SetFrequency(Mathf.Round(val)); RefreshUi(); }
             });
-
             (durationLabel, durationSlider) = AddSliderRow(laserBox, "Duration", "Pulse duration: 350 us", 150f, 1200f, val =>
             {
                 if (suppressSliderCallbacks) return;
                 LaserMachine l = ResolveLaser();
-                if (l != null)
-                {
-                    l.SetPulseDurationUs(Mathf.Round(val / 10f) * 10f);
-                    RefreshUi();
-                }
+                if (l != null) { l.SetPulseDurationUs(Mathf.Round(val / 10f) * 10f); RefreshUi(); }
             });
+            fibreButtonsRow = AddHorizontalRow(laserBox, "FibreButtonsRow", 26f);
+            laserTelemetryText = AddTextRow(laserBox, "LaserTelemetry", "Laser telemetry pending...", 12f, FontStyles.Normal, Color.white);
 
-            AddTextRow(laserBox, "FibreLabel", "Fibre core diameter (um):", 13f, FontStyles.Normal, Color.white);
-            fibreButtonsRow = AddHorizontalRow(laserBox, "FibreButtonsRow", 28f);
+            // Stone & Fragmentation Section
+            stoneBox = AddSectionBox(contentRoot, "StoneSection", ColorSection);
+            AddTextRow(stoneBox, "StoneTitle", "Stone Accounting (Simulated)", 14f, FontStyles.Bold, Color.white);
+            stoneTelemetryText = AddTextRow(stoneBox, "StoneTelemetry", "Waiting for FragmentManager...", 12f, FontStyles.Normal, Color.white);
 
-            laserTelemetryText = AddTextRow(laserBox, "LaserTelemetry", "Laser telemetry pending...", 13f, FontStyles.Normal, Color.white);
-            laserBlockText = AddTextRow(laserBox, "LaserBlock", "", 13f, FontStyles.Bold, ColorAmber);
+            SetTab(PanelTab.All);
+        }
 
-            // Section 2: Stone & Fragmentation
-            RectTransform stoneBox = AddSectionBox(contentRoot, "StoneSection");
-            AddTextRow(stoneBox, "StoneTitle", "2. Stone & Fragmentation", 15f, FontStyles.Bold, Color.white);
-            stoneTelemetryText = AddTextRow(stoneBox, "StoneTelemetry", "Waiting for FragmentManager...", 13f, FontStyles.Normal, Color.white);
+        private void AddTabButton(Transform row, string name, string caption, PanelTab tab)
+        {
+            (Button btn, Image img, _) = AddButton(row, name, caption, ColorSlate, 26f);
+            btn.onClick.AddListener(() => { SetTab(tab); ClearUiSelection(); });
+            tabButtons.Add((btn, img, tab));
+        }
 
-            // Section 3: Scope & Basket
-            RectTransform basketBox = AddSectionBox(contentRoot, "BasketSection");
-            AddTextRow(basketBox, "BasketTitle", "3. Scope & Retrieval Basket", 15f, FontStyles.Bold, Color.white);
-            scopeBasketTelemetryText = AddTextRow(basketBox, "ScopeBasketTelemetry", "Waiting for Scope...", 13f, FontStyles.Normal, Color.white);
+        private (Button btn, Image img, TMP_Text lbl) AddPathBtn(Transform row, string caption, int branchIndex)
+        {
+            var tuple = AddButton(row, "Path_" + branchIndex, caption, ColorSlate, 26f);
+            tuple.btn.onClick.AddListener(() =>
+            {
+                ResolveScope()?.TrySelectPath(branchIndex);
+                ClearUiSelection();
+                RefreshUi();
+            });
+            return tuple;
+        }
 
-            // Section 4: Accessories & Irrigation
-            RectTransform accBox = AddSectionBox(contentRoot, "AccessoriesSection");
-            AddTextRow(accBox, "AccTitle", "4. Accessories & Irrigation (simulated)", 15f, FontStyles.Bold, Color.white);
-            Transform accRow = AddHorizontalRow(accBox, "AccRow1", 28f);
-            (Button gwBtn, Image gwImg, _) = AddButton(accRow, "GwBtn", "GW (K)", ColorSlate, 28f);
-            gwBtnImage = gwImg;
-            gwBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.guidewire?.ToggleMode(); RefreshUi(); });
-            (Button shBtn, Image shImg, _) = AddButton(accRow, "ShBtn", "Sheath (H)", ColorSlate, 28f);
-            sheathBtnImage = shImg;
-            shBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.accessSheath?.Toggle(); RefreshUi(); });
-            (Button stBtn, Image stImg, _) = AddButton(accRow, "StBtn", "Stent (J)", ColorSlate, 28f);
-            stentBtnImage = stImg;
-            stBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.djStent?.Toggle(); RefreshUi(); });
-
-            Transform irrRow = AddHorizontalRow(accBox, "IrrRow", 28f);
-            (Button pmpBtn, Image pmpImg, _) = AddButton(irrRow, "PumpBtn", "Pump (I)", ColorSlate, 28f);
-            pumpBtnImage = pmpImg;
-            pmpBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.TogglePump(); RefreshUi(); });
-            (Button dnBtn, _, _) = AddButton(irrRow, "PresDnBtn", "- Pres [", ColorSlate, 28f);
-            dnBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.StepPressure(-1); RefreshUi(); });
-            (Button upBtn, _, _) = AddButton(irrRow, "PresUpBtn", "+ Pres ]", ColorSlate, 28f);
-            upBtn.onClick.AddListener(() => { var k = ResolveScope()?.GetComponent<InstrumentKit>(); k?.irrigation?.StepPressure(+1); RefreshUi(); });
-            accessoriesTelemetryText = AddTextRow(accBox, "AccTelemetry", "Accessories idle.", 13f, FontStyles.Normal, Color.white);
+        private void HandleAlertAction()
+        {
+            ScopeController sc = ResolveScope();
+            if (sc == null) return;
+            InstrumentKit kit = sc.GetComponent<InstrumentKit>();
+            BasketController basket = sc.GetComponent<BasketController>();
+            if (kit != null && kit.guidewire != null && kit.guidewire.IsModeActive)
+            {
+                kit.guidewire.SetMode(false);
+            }
+            else if (basket != null && basket.HeldCount > 0)
+            {
+                basket.ReleaseAllHeld();
+            }
+            else if (!sc.inputEnabled)
+            {
+                sc.inputEnabled = true;
+            }
+            ClearUiSelection();
+            RefreshUi();
         }
 
         private void RefreshUi()
@@ -331,31 +493,97 @@ namespace SurgiTwin.Surgical
             ScopeController sc = ResolveScope();
             LaserMachine laser = sc != null ? sc.GetComponent<LaserMachine>() : ResolveLaser();
             BasketController basket = sc != null ? sc.GetComponent<BasketController>() : null;
+            InstrumentKit kit = sc != null ? sc.GetComponent<InstrumentKit>() : null;
+            FluidSimulationManager fluid = sc != null ? sc.GetComponent<FluidSimulationManager>() : null;
             FragmentManager fm = FragmentManager.Existing ?? FindFirstObjectByType<FragmentManager>();
+            EndoscopeCameraRig rig = ResolveRig();
             boundLaser = laser;
+
+            if (rig != null)
+            {
+                if (lightToggleImg != null) lightToggleImg.color = rig.LightEnabled ? ColorGreen : ColorSlate;
+                if (lightToggleLabel != null) lightToggleLabel.text = rig.LightEnabled ? "Light: ON" : "Light: OFF";
+                if (fxToggleImg != null) fxToggleImg.color = rig.EffectsEnabled ? ColorBlue : ColorSlate;
+                if (fxToggleLabel != null) fxToggleLabel.text = rig.EffectsEnabled ? "FX: ON (G)" : "FX: OFF (G)";
+                if (brightnessSlider != null)
+                {
+                    suppressSliderCallbacks = true;
+                    brightnessSlider.SetValueWithoutNotify(rig.LightBrightness);
+                    suppressSliderCallbacks = false;
+                    if (brightnessLabel != null) brightnessLabel.text = $"Light Brightness: {rig.LightBrightness * 100f:F0}%";
+                }
+            }
 
             if (sc == null || !sc.gameObject.activeInHierarchy)
             {
                 if (readyButton != null) readyButton.interactable = false;
-                if (readyButtonText != null) readyButtonText.text = "LASER: STANDBY (No lumen loaded)";
-                if (readyButtonImage != null) readyButtonImage.color = ColorSlate;
-                if (laserTelemetryText != null)
-                {
-                    laserTelemetryText.text = "Load a patient package with centerlines.json to enable active laser, fragmentation, and basket controls.";
-                }
-                if (laserBlockText != null) laserBlockText.text = "";
-                if (stoneTelemetryText != null) stoneTelemetryText.text = "Fragments: 0 | Bodies: 0";
+                if (readyButtonText != null) readyButtonText.text = "LASER: STANDBY (No lumen)";
+                if (alertBox != null) alertBox.gameObject.SetActive(false);
+                if (stoneTelemetryText != null) stoneTelemetryText.text = "Load a study with centerlines.json to simulate.";
                 if (scopeBasketTelemetryText != null) scopeBasketTelemetryText.text = "Scope: inactive";
                 return;
+            }
+
+            // Update alert banner cleanly so the user never feels mysteriously "stuck"
+            string alertMsg = null;
+            string alertBtnTxt = null;
+            if (kit != null && kit.guidewire != null && kit.guidewire.IsModeActive)
+            {
+                alertMsg = "GUIDEWIRE MODE ACTIVE: W/S moves the guidewire instead of the scope.";
+                alertBtnTxt = "Exit GW -> Return to Scope (K)";
+            }
+            else if (basket != null && basket.HasOversizedHeld)
+            {
+                alertMsg = $"WITHDRAWAL LOCKED: Gripped piece ({basket.LargestHeldSizeM * 1000f:F1} mm) > sheath cap ({basket.maxExtractableSizeM * 1000f:F1} mm). Release & laser smaller, or deploy Access Sheath (H).";
+                alertBtnTxt = "Release Held Pieces (R)";
+            }
+            else if (!sc.inputEnabled)
+            {
+                alertMsg = "Scope keyboard input is currently paused.";
+                alertBtnTxt = "Restore Scope Input";
+            }
+            else if (sc.InContact)
+            {
+                alertMsg = "Scope tip touching wall/stone: press C to straighten tip or adjust arrows/S.";
+            }
+            else if (laser != null && !string.IsNullOrEmpty(laser.BlockReason))
+            {
+                alertMsg = "Laser: " + laser.BlockReason;
+            }
+
+            if (alertBox != null)
+            {
+                alertBox.gameObject.SetActive(!string.IsNullOrEmpty(alertMsg));
+                if (alertText != null && alertMsg != null) alertText.text = alertMsg;
+                if (alertUnblockBtn != null)
+                {
+                    alertUnblockBtn.gameObject.SetActive(!string.IsNullOrEmpty(alertBtnTxt));
+                    if (alertUnblockLabel != null && alertBtnTxt != null) alertUnblockLabel.text = alertBtnTxt;
+                }
+            }
+
+            // Path highlight
+            int ab = sc.ActiveBranch;
+            if (trunkBtnImg != null) trunkBtnImg.color = ab < 0 ? ColorBlue : ColorSlate;
+            if (upperBtnImg != null) upperBtnImg.color = ab == 0 ? ColorBlue : ColorSlate;
+            if (midBtnImg != null) midBtnImg.color = ab == 1 ? ColorBlue : ColorSlate;
+            if (lowBtnImg != null) lowBtnImg.color = ab == 2 ? ColorBlue : ColorSlate;
+
+            if (channelSwapBtnImg != null && basket != null)
+            {
+                channelSwapBtnImg.color = basket.IsBasketActive ? ColorGreen : ColorBlue;
+                if (channelSwapBtnLabel != null)
+                {
+                    channelSwapBtnLabel.text = basket.IsBasketActive ? "Tool: BASKET (B -> Laser)" : "Tool: LASER (B -> Basket)";
+                }
             }
 
             if (laser != null)
             {
                 readyButton.interactable = laser.fibreInChannel;
-                string stateLabel = !laser.fibreInChannel
-                    ? "LASER: STOWED (Basket in channel - B)"
-                    : (laser.IsFiring ? "LASER: FIRING" : (laser.IsReady ? "LASER: READY (Click or L)" : "LASER: STANDBY (Click or L)"));
-                readyButtonText.text = stateLabel;
+                readyButtonText.text = !laser.fibreInChannel
+                    ? "LASER: STOWED (Press B to load fibre)"
+                    : (laser.IsFiring ? "LASER: FIRING" : (laser.IsReady ? "LASER: READY (F or Click to fire | L off)" : "LASER: STANDBY (Click or L to arm)"));
                 readyButtonImage.color = !laser.fibreInChannel
                     ? ColorSlate
                     : (laser.IsFiring ? ColorRed : (laser.IsReady ? ColorGreen : ColorSlate));
@@ -368,79 +596,49 @@ namespace SurgiTwin.Surgical
                 float limitW = pr != null ? pr.maxAveragePowerW : 0f;
                 string target = laser.TargetCollider == null
                     ? "none"
-                    : $"{laser.TargetCollider.name}, gap {laser.TargetDistance * 1000f:F1} mm, {(laser.TargetInRange ? "IN RANGE" : "out of range")}";
+                    : $"{laser.TargetCollider.name} ({laser.TargetDistance * 1000f:F1} mm, {(laser.TargetInRange ? "IN RANGE" : "too far >2mm")})";
 
                 laserTelemetryText.text =
-                    $"Avg power: {laser.settings.AveragePowerW:F1} W (limit {limitW:F0} W)\n" +
-                    $"Fibre: cmd {laser.FibreExtension * 1000f:F1} mm | vis {laser.FibreVisibleLength * 1000f:F1} mm  (Q/E)\n" +
+                    $"Power: {laser.settings.AveragePowerW:F1}W (cap {limitW:F0}W) | Fibre: {laser.FibreVisibleLength * 1000f:F1}mm (E/Q)\n" +
                     $"Target: {target}\n" +
-                    $"Pulses: {laser.TotalPulses} | Active: {laser.TotalActiveSeconds:F1} s | Act: {laser.ActivationLog.Count}\n" +
-                    $"Energy: {laser.TotalEnergyJ:F1} J total ({laser.EnergyOnStoneJ:F1} J stone / {laser.EnergyOnTissueJ:F1} J tissue)";
-
-                laserBlockText.text = string.IsNullOrEmpty(laser.BlockReason) ? "" : ">> " + laser.BlockReason;
-                laserBlockText.gameObject.SetActive(!string.IsNullOrEmpty(laser.BlockReason));
+                    $"Pulses: {laser.TotalPulses} | Stone: {laser.EnergyOnStoneJ:F1}J / {laser.TotalEnergyJ:F1}J";
             }
 
             if (fm != null)
             {
-                int bodyCount = fm.Bodies != null ? fm.Bodies.Count : 0;
                 stoneTelemetryText.text =
-                    $"Fragments created: {fm.FragmentCount}   Live bodies: {bodyCount}\n" +
-                    $"Initial: {fm.InitialVolumeMm3:F2} mm3   Residual: {fm.ResidualVolumeMm3:F2} mm3\n" +
-                    $"Dust: {fm.DustVolumeMm3:F2} mm3   Retrieved: {fm.RetrievedVolumeMm3:F2} mm3";
+                    $"Fragments: {fm.FragmentCount} (Bodies {fm.Bodies.Count}) | Init {fm.InitialVolumeMm3:F1}mm3\n" +
+                    $"Resid: {fm.ResidualVolumeMm3:F1} | Dust: {fm.DustVolumeMm3:F1} | Retr: {fm.RetrievedVolumeMm3:F1} mm3";
             }
-            else
-            {
-                stoneTelemetryText.text = "FragmentManager not present.";
-            }
-
-            string scopeLine =
-                $"Path: {sc.ActivePathName} | Depth {sc.Depth * 100f:F1} / {sc.MaxDepth * 100f:F1} cm | Bend {sc.Articulation:F0} deg\n" +
-                $"Contacts: {sc.ContactCount}{(sc.InContact ? " [TOUCHING]" : "")}";
 
             if (basket != null)
             {
-                string basketLine = !basket.IsBasketActive
-                    ? $"Basket: stowed (press B to swap) | Retrieved: {basket.RetrievedCount} pcs ({basket.RetrievedVolumeMm3:F2} mm3)"
-                    : $"Basket: ACTIVE | Ext {basket.Extension * 1000f:F1} mm | Open {basket.Openness:F2} (limit {basket.OpenLimit:F2})\n" +
-                      $"Inside cage: {basket.InsideCount} | Held: {basket.HeldCount} | Retrieved: {basket.RetrievedCount} pcs ({basket.RetrievedVolumeMm3:F2} mm3)\n" +
-                      "B swap | E/Q extend | R open | F close & grip";
-                scopeBasketTelemetryText.text = scopeLine + "\n" + basketLine;
-            }
-            else
-            {
-                scopeBasketTelemetryText.text = scopeLine;
+                if (releaseHeldBtn != null) releaseHeldBtn.interactable = basket.HeldCount > 0;
+                string diag = string.IsNullOrEmpty(basket.NearestDiagnostic) ? "none nearby" : basket.NearestDiagnostic.Replace("\n", " ");
+                scopeBasketTelemetryText.text =
+                    $"Channel: {(basket.IsBasketActive ? "BASKET" : "Laser")} | Max extract: {basket.maxExtractableSizeM * 1000f:F1} mm\n" +
+                    $"Ext {basket.Extension * 1000f:F1}mm | Open {basket.Openness:F2}/{basket.OpenLimit:F2} | In: {basket.InsideCount} | Held: {basket.HeldCount} | Retr: {basket.RetrievedCount}\n" +
+                    $"Nearest: {diag}";
             }
 
-            InstrumentKit kit = sc.GetComponent<InstrumentKit>();
-            if (accessoriesTelemetryText != null)
+            if (kit != null && accessoriesTelemetryText != null)
             {
-                if (kit == null)
-                {
-                    accessoriesTelemetryText.text = "InstrumentKit not attached.";
-                }
-                else
-                {
-                    bool gwOn = kit.guidewire != null && kit.guidewire.IsPlaced;
-                    bool gwMode = kit.guidewire != null && kit.guidewire.IsModeActive;
-                    bool shOn = kit.accessSheath != null && kit.accessSheath.IsPlaced;
-                    bool stOn = kit.djStent != null && kit.djStent.IsPlaced;
-                    bool pOn = kit.irrigation != null && kit.irrigation.IsPumpOn;
-                    if (gwBtnImage != null) gwBtnImage.color = gwMode ? ColorGreen : (gwOn ? ColorBlue : ColorSlate);
-                    if (sheathBtnImage != null) sheathBtnImage.color = shOn ? ColorBlue : ColorSlate;
-                    if (stentBtnImage != null) stentBtnImage.color = stOn ? ColorBlue : ColorSlate;
-                    if (pumpBtnImage != null) pumpBtnImage.color = pOn ? ColorGreen : ColorSlate;
+                bool gwOn = kit.guidewire != null && kit.guidewire.IsPlaced;
+                bool gwMode = kit.guidewire != null && kit.guidewire.IsModeActive;
+                bool shOn = kit.accessSheath != null && kit.accessSheath.IsPlaced;
+                bool stOn = kit.djStent != null && kit.djStent.IsPlaced;
+                bool pOn = kit.irrigation != null && kit.irrigation.IsPumpOn;
+                if (gwBtnImage != null) gwBtnImage.color = gwMode ? ColorGreen : (gwOn ? ColorBlue : ColorSlate);
+                if (sheathBtnImage != null) sheathBtnImage.color = shOn ? ColorBlue : ColorSlate;
+                if (stentBtnImage != null) stentBtnImage.color = stOn ? ColorBlue : ColorSlate;
+                if (pumpBtnImage != null) pumpBtnImage.color = pOn ? ColorGreen : ColorSlate;
 
-                    float gwCm = kit.guidewire != null ? kit.guidewire.Depth * 100f : 0f;
-                    float shCm = kit.accessSheath != null ? kit.accessSheath.PlacedDepthM * 100f : 0f;
-                    float pres = kit.irrigation != null ? kit.irrigation.PumpPressureCmH2O : 0f;
-                    FluidSimulationManager fluid = sc.GetComponent<FluidSimulationManager>();
-                    string fluidLine = fluid == null ? ""
-                        : $"\nFluid (sim): Pir {fluid.IntrarenalPressureMmHg:F1} mmHg{(fluid.IsPressureWarningActive ? " [HIGH P]" : "")} | Flow {fluid.OutflowMlMin:F1} mL/min | dT +{fluid.FluidTemperatureRiseK:F2} K{(fluid.IsTemperatureWarningActive ? " [HIGH T]" : "")} | Vis {fluid.OpticalVisibility * 100f:F0}%";
-                    accessoriesTelemetryText.text =
-                        $"Guidewire: {(gwOn ? $"{gwCm:F1} cm" : "out")}{(gwMode ? " [ACTIVE]" : "")} | Sheath: {(shOn ? $"{shCm:F1} cm" : "out")}\n" +
-                        $"DJ Stent: {(stOn ? "PLACED" : "none")} | Pump: {(pOn ? "ON" : "OFF")} @ {pres:F0} cmH2O (simulated){fluidLine}";
-                }
+                float gwCm = kit.guidewire != null ? kit.guidewire.Depth * 100f : 0f;
+                float pres = kit.irrigation != null ? kit.irrigation.PumpPressureCmH2O : 0f;
+                string fluidLine = fluid == null ? ""
+                    : $" | Sim Pir {fluid.IntrarenalPressureMmHg:F1}mmHg, Flow {fluid.OutflowMlMin:F1}mL/m, dT +{fluid.FluidTemperatureRiseK:F1}K, Vis {fluid.OpticalVisibility * 100f:F0}%";
+                accessoriesTelemetryText.text =
+                    $"Depth {sc.Depth * 100f:F1}/{sc.MaxDepth * 100f:F1}cm | GW {(gwOn ? $"{gwCm:F1}cm" : "out")} | Pump {(pOn ? $"{pres:F0}cmH2O" : "OFF")}{fluidLine}";
             }
         }
 
@@ -461,15 +659,11 @@ namespace SurgiTwin.Surgical
                     LaserProfile pr = laser.profiles[i];
                     if (pr == null) continue;
                     int idx = i;
-                    (Button btn, Image img, _) = AddButton(profileButtonsRow, $"Profile_{i}", pr.displayName, ColorSlate, 30f);
+                    (Button btn, Image img, _) = AddButton(profileButtonsRow, $"Profile_{i}", pr.displayName, ColorSlate, 26f);
                     btn.onClick.AddListener(() =>
                     {
                         LaserMachine l = ResolveLaser();
-                        if (l != null)
-                        {
-                            l.SelectProfile(idx);
-                            RefreshUi();
-                        }
+                        if (l != null) { l.SelectProfile(idx); ClearUiSelection(); RefreshUi(); }
                     });
                     profileButtons.Add((btn, img, idx));
                 }
@@ -499,15 +693,11 @@ namespace SurgiTwin.Surgical
                 for (int i = 0; i < count; i++)
                 {
                     float um = diams[i];
-                    (Button btn, Image img, _) = AddButton(fibreButtonsRow, $"Fibre_{um:F0}", $"{um:F0}", ColorSlate, 28f);
+                    (Button btn, Image img, _) = AddButton(fibreButtonsRow, $"Fibre_{um:F0}", $"{um:F0} um", ColorSlate, 26f);
                     btn.onClick.AddListener(() =>
                     {
                         LaserMachine l = ResolveLaser();
-                        if (l != null)
-                        {
-                            l.SetFibreDiameterUm(um);
-                            RefreshUi();
-                        }
+                        if (l != null) { l.SetFibreDiameterUm(um); ClearUiSelection(); RefreshUi(); }
                     });
                     fibreButtons.Add((btn, img, um));
                 }
@@ -540,13 +730,13 @@ namespace SurgiTwin.Surgical
                 frequencySlider.minValue = pr.minFrequencyHz;
                 frequencySlider.maxValue = fmax;
                 frequencySlider.SetValueWithoutNotify(Mathf.Clamp(laser.settings.frequencyHz, pr.minFrequencyHz, fmax));
-                frequencyLabel.text = $"Frequency: {laser.settings.frequencyHz:F0} Hz (max {fmax:F0} Hz)";
+                frequencyLabel.text = $"Frequency: {laser.settings.frequencyHz:F0} Hz (max {fmax:F0})";
 
                 durationSlider.interactable = editable;
                 durationSlider.minValue = pr.minPulseDurationUs;
                 durationSlider.maxValue = pr.maxPulseDurationUs;
                 durationSlider.SetValueWithoutNotify(laser.settings.pulseDurationUs);
-                durationLabel.text = $"Pulse duration: {laser.settings.pulseDurationUs:F0} us";
+                durationLabel.text = $"Duration: {laser.settings.pulseDurationUs:F0} us";
             }
             finally
             {
@@ -561,14 +751,14 @@ namespace SurgiTwin.Surgical
             whiteSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
         }
 
-        private RectTransform AddSectionBox(Transform parent, string name)
+        private RectTransform AddSectionBox(Transform parent, string name, Color bgColor)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
             go.transform.SetParent(parent, false);
-            go.GetComponent<Image>().color = ColorSection;
+            go.GetComponent<Image>().color = bgColor;
             var vlg = go.GetComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(10, 10, 8, 8);
-            vlg.spacing = 6f;
+            vlg.padding = new RectOffset(8, 8, 6, 6);
+            vlg.spacing = 5f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
@@ -595,7 +785,7 @@ namespace SurgiTwin.Surgical
             var go = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
             go.transform.SetParent(parent, false);
             var hlg = go.GetComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 6f;
+            hlg.spacing = 4f;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
@@ -619,11 +809,11 @@ namespace SurgiTwin.Surgical
             var rt = lblGo.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = Vector2.one;
-            rt.offsetMin = new Vector2(6f, 2f);
-            rt.offsetMax = new Vector2(-6f, -2f);
+            rt.offsetMin = new Vector2(4f, 1f);
+            rt.offsetMax = new Vector2(-4f, -1f);
             var tmp = lblGo.GetComponent<TextMeshProUGUI>();
             tmp.text = caption;
-            tmp.fontSize = 13f;
+            tmp.fontSize = 12f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.color = Color.white;
             tmp.alignment = TextAlignmentOptions.Center;
@@ -634,11 +824,11 @@ namespace SurgiTwin.Surgical
 
         private (TMP_Text label, Slider slider) AddSliderRow(Transform parent, string name, string caption, float min, float max, Action<float> onChanged)
         {
-            TMP_Text lbl = AddTextRow(parent, name + "Label", caption, 13f, FontStyles.Normal, Color.white);
+            TMP_Text lbl = AddTextRow(parent, name + "Label", caption, 12f, FontStyles.Normal, Color.white);
 
             var sliderGo = new GameObject(name + "Slider", typeof(RectTransform), typeof(Slider), typeof(LayoutElement));
             sliderGo.transform.SetParent(parent, false);
-            sliderGo.GetComponent<LayoutElement>().preferredHeight = 20f;
+            sliderGo.GetComponent<LayoutElement>().preferredHeight = 18f;
 
             var bgGo = new GameObject("Background", typeof(RectTransform), typeof(Image));
             bgGo.transform.SetParent(sliderGo.transform, false);
@@ -677,7 +867,7 @@ namespace SurgiTwin.Surgical
             var handleGo = new GameObject("Handle", typeof(RectTransform), typeof(Image));
             handleGo.transform.SetParent(handleAreaGo.transform, false);
             var hRt = handleGo.GetComponent<RectTransform>();
-            hRt.sizeDelta = new Vector2(16f, 16f);
+            hRt.sizeDelta = new Vector2(14f, 14f);
             var hImg = handleGo.GetComponent<Image>();
             hImg.sprite = whiteSprite;
             hImg.color = Color.white;

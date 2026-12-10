@@ -35,11 +35,18 @@ namespace SurgiTwin.Surgical
         [SerializeField] private int renderTextureSize = 512;
 
         [Header("Tip Illumination (Anatomy & Stone layers only)")]
+        [SerializeField] private bool lightEnabled = true;
+        [Range(0f, 1f)] [SerializeField] private float lightBrightness = 0.28f;
         [Range(0f, 2f)] [SerializeField] private float spotLightIntensity = 0.0025f;
         [Range(0f, 0.5f)] [SerializeField] private float pointFillIntensity = 0.0004f;
         [SerializeField] private float spotRangeMetres = 0.06f;
-        [SerializeField] private float spotAngleDeg = 100f;
+        [SerializeField] private float spotAngleDeg = 90f;
         [SerializeField] private Color warmWhiteColor = new Color(1.0f, 0.96f, 0.90f, 1f);
+
+        public bool LightEnabled => lightEnabled;
+        public float LightBrightness => lightBrightness;
+        public bool IsEndoscopeMain => isEndoscopeMain;
+        public bool EffectsEnabled => effectsEnabled;
 
         [Header("Visibility Effects (purely visual simulated effect - not real optics/fluid)")]
         [SerializeField] private bool effectsEnabled = true;
@@ -235,6 +242,24 @@ namespace SurgiTwin.Surgical
             RefreshEffectsAndVisibilityUi();
         }
 
+        public void SetLightEnabled(bool enabled)
+        {
+            lightEnabled = enabled;
+            ApplyLightSettings();
+        }
+
+        public void ToggleLight()
+        {
+            SetLightEnabled(!lightEnabled);
+        }
+
+        public void SetLightBrightness(float normalized01)
+        {
+            lightBrightness = Mathf.Clamp01(normalized01);
+            if (lightBrightness > 0.001f && !lightEnabled) lightEnabled = true;
+            ApplyLightSettings();
+        }
+
         private void TryResolveScopeTipImmediate()
         {
             if (tip != null)
@@ -348,20 +373,22 @@ namespace SurgiTwin.Surgical
         private void ApplyLightSettings()
         {
             bool hasScope = tip != null;
+            float scale = (lightEnabled && lightBrightness > 0.001f) ? (lightBrightness * lightBrightness) : 0f;
+            bool on = hasScope && scale > 0f;
             if (tipSpotLight != null)
             {
-                tipSpotLight.enabled = hasScope;
+                tipSpotLight.enabled = on;
                 tipSpotLight.range = spotRangeMetres;
                 tipSpotLight.spotAngle = spotAngleDeg;
-                tipSpotLight.intensity = spotLightIntensity;
+                tipSpotLight.intensity = spotLightIntensity * scale;
                 tipSpotLight.color = warmWhiteColor;
             }
 
             if (tipFillLight != null)
             {
-                tipFillLight.enabled = hasScope;
+                tipFillLight.enabled = on;
                 tipFillLight.range = Mathf.Max(0.015f, spotRangeMetres * 0.5f);
-                tipFillLight.intensity = pointFillIntensity;
+                tipFillLight.intensity = pointFillIntensity * 0.25f * scale;
                 tipFillLight.color = warmWhiteColor;
             }
         }

@@ -62,9 +62,15 @@ namespace SurgiTwin.Surgical
                 ? "Basket: n/a"
                 : (basket.IsBasketActive ? $"Basket: ACTIVE (held {basket.HeldCount}, retr {basket.RetrievedCount})" : $"Basket: stowed (retr {basket.RetrievedCount})");
             string kitPart = kit == null ? ""
-                : $" | Kit GW:{(kit.guidewire != null && kit.guidewire.IsPlaced ? "Y" : "-")} Sh:{(kit.accessSheath != null && kit.accessSheath.IsPlaced ? "Y" : "-")} St:{(kit.djStent != null && kit.djStent.IsPlaced ? "Y" : "-")} Pump:{(kit.irrigation != null && kit.irrigation.IsPumpOn ? kit.irrigation.PumpPressureCmH2O.ToString("F0") : "OFF")}";
+                : $" | Kit G:{(kit.guidewire != null && kit.guidewire.IsPlaced ? "Y" : "-")} Sh:{(kit.accessSheath != null && kit.accessSheath.IsPlaced ? "Y" : "-")} St:{(kit.djStent != null && kit.djStent.IsPlaced ? "Y" : "-")} P:{(kit.irrigation != null && kit.irrigation.IsPumpOn ? kit.irrigation.PumpPressureCmH2O.ToString("F0") : "OFF")}";
 
-            statusLineText.text = $"{scopePart}  |  {laserPart}\n{fragPart}  |  {basketPart}{kitPart}   [UNCALIBRATED]";
+            string alert = "";
+            if (kit != null && kit.guidewire != null && kit.guidewire.IsModeActive)
+                alert = "  [GW MODE: press K for Scope]";
+            else if (basket != null && basket.HasOversizedHeld)
+                alert = $"  [LOCKED >{basket.maxExtractableSizeM * 1000f:F1}mm: press R]";
+
+            statusLineText.text = $"{scopePart}  |  {laserPart}\n{fragPart}  |  {basketPart}{kitPart}{alert}";
         }
     }
 }

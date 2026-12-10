@@ -18,13 +18,13 @@ namespace SurgiTwin.CameraControl
         [SerializeField] private float rotateSpeed = 0.2f;
 
         [Tooltip("Zoom sensitivity as a fraction of the current distance per scroll step.")]
-        [SerializeField] private float zoomSpeed = 0.1f;
+        [SerializeField] private float zoomSpeed = 0.22f;
 
         [Tooltip("Minimum allowed distance from the camera to the pivot in metres.")]
-        [SerializeField] private float minDistance = 0.03f;
+        [SerializeField] private float minDistance = 0.012f;
 
         [Tooltip("Maximum allowed distance from the camera to the pivot in metres.")]
-        [SerializeField] private float maxDistance = 3f;
+        [SerializeField] private float maxDistance = 1.5f;
 
         [Tooltip("Pan speed multiplier scaled proportionally to the current camera distance.")]
         [SerializeField] private float panSpeed = 1f;
@@ -132,7 +132,29 @@ namespace SurgiTwin.CameraControl
         public void FocusOn(Bounds bounds)
         {
             pivot = bounds.center;
-            distance = Mathf.Clamp(bounds.extents.magnitude * 2.5f, minDistance, maxDistance);
+            distance = Mathf.Clamp(bounds.extents.magnitude * 2.0f, minDistance, maxDistance);
+            ApplyTransform();
+        }
+
+        /// <summary>
+        /// Frames the given bounds AND stores it as the new ResetView home pose.
+        /// </summary>
+        public void FrameAsHome(Bounds bounds)
+        {
+            pivot = bounds.center;
+            distance = Mathf.Clamp(bounds.extents.magnitude * 2.0f, minDistance, maxDistance);
+            homePivot = pivot;
+            homeDistance = distance;
+            ApplyTransform();
+        }
+
+        /// <summary>
+        /// Programmatic zoom helper (+steps zooms in, -steps zooms out), callable from UI buttons.
+        /// </summary>
+        public void ZoomBy(float steps)
+        {
+            float stepFactor = Mathf.Clamp(1f - zoomSpeed, 0.05f, 0.99f);
+            distance = Mathf.Clamp(distance * Mathf.Pow(stepFactor, steps), minDistance, maxDistance);
             ApplyTransform();
         }
 
@@ -175,10 +197,9 @@ namespace SurgiTwin.CameraControl
             float scrollY = mouse.scroll.ReadValue().y;
             if (!Mathf.Approximately(scrollY, 0f) && !IsPointerOverUI())
             {
-                // Unity's Input System reports 120 units per scroll notch on Windows.
-                float scrollSteps = scrollY / 120f;
-                float stepFactor = Mathf.Clamp(1f - zoomSpeed, 0.01f, 1f);
-                distance = Mathf.Clamp(distance * Mathf.Pow(stepFactor, scrollSteps), minDistance, maxDistance);
+                // Raw Win32 drivers emit +/-120 per detent whereas normalized Input System devices/trackpads emit ~+/-1..3.
+                float scrollSteps = Mathf.Abs(scrollY) > 20f ? scrollY / 120f : scrollY;
+                ZoomBy(scrollSteps);
             }
         }
 

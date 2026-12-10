@@ -15,6 +15,15 @@ namespace SurgiTwin.Simulation.Fragmentation
         public float voxel;
         public float volumeScale = 1f;      // makes voxel volume add up to the real mesh volume
 
+        // Reusable stamped scratch buffers for lock-free single-thread fast BuildSmoothMesh
+        int[] occStamp;
+        int occEpoch;
+        int[] dualStamp;
+        int[] dualToIdx;
+        int dualEpoch;
+        readonly List<DualCellAcc> dualScratch = new List<DualCellAcc>(4096);
+        readonly List<int> quadScratch = new List<int>(16384);
+
         public float VoxelVolumeM3 { get { return voxel * voxel * voxel * volumeScale; } }
         public float VolumeM3(int count) { return count * VoxelVolumeM3; }
 
@@ -291,8 +300,13 @@ namespace SurgiTwin.Simulation.Fragmentation
             public Vector3 sum;
         }
 
+        static readonly int[] Dx = { 1, -1, 0, 0, 0, 0 };
+        static readonly int[] Dy = { 0, 0, 1, -1, 0, 0 };
+        static readonly int[] Dz = { 0, 0, 0, 0, 1, -1 };
+
         /// <summary>
         /// Display-only Naive Surface Nets smooth mesh from the occupied voxel set.
+        /// Uses reusable flat stamped arrays for O(1) lookup with minimal GC pressure.
         /// Keeps physics colliders separate and produces an outward-facing manifold surface.
         /// </summary>
         public Mesh BuildSmoothMesh(HashSet<int> set, Vector3 frameOrigin, string meshName)
@@ -302,18 +316,43 @@ namespace SurgiTwin.Simulation.Fragmentation
                 return new Mesh { name = meshName + "_SmoothEmpty" };
             }
 
+            int totalVoxels = nx * ny * nz;
+            if (occStamp == null || occStamp.Length < totalVoxels)
+            {
+                occStamp = new int[totalVoxels];
+                occEpoch = 0;
+            }
+            if (++occEpoch == int.MaxValue)
+            {
+                Array.Clear(occStamp, 0, totalVoxels);
+                occEpoch = 1;
+            }
+            int occMark = occEpoch;
+            foreach (int idx in set)
+            {
+                if ((uint)idx < (uint)totalVoxels) occStamp[idx] = occMark;
+            }
+
             int sx = nx + 1;
             int sy = ny + 1;
+            int sz = nz + 1;
             int sxy = sx * sy;
+            int totalDual = sx * sy * sz;
+            if (dualStamp == null || dualStamp.Length < totalDual)
+            {
+                dualStamp = new int[totalDual];
+                dualToIdx = new int[totalDual];
+                dualEpoch = 0;
+            }
+            if (++dualEpoch == int.MaxValue)
+            {
+                Array.Clear(dualStamp, 0, totalDual);
+                dualEpoch = 1;
+            }
+            int dualMark = dualEpoch;
 
-            var dualMap = new Dictionary<int, int>(set.Count * 2);
-            var dualList = new List<DualCellAcc>(set.Count * 2);
-            var quads = new List<int>(set.Count * 8); // 4 dual indices per boundary voxel face
-
-            int[] dx = { 1, -1, 0, 0, 0, 0 };
-            int[] dy = { 0, 0, 1, -1, 0, 0 };
-            int[] dz = { 0, 0, 0, 0, 1, -1 };
-
+            dualScratch.Clear();
+            quadScratch.Clear();
             float h = voxel * 0.5f;
 
             foreach (int idx in set)
@@ -323,17 +362,18 @@ namespace SurgiTwin.Simulation.Fragmentation
 
                 for (int k = 0; k < 6; k++)
                 {
-                    int nxIdx = ix + dx[k];
-                    int nyIdx = iy + dy[k];
-                    int nzIdx = iz + dz[k];
-                    bool inBounds = nxIdx >= 0 && nxIdx < nx && nyIdx >= 0 && nyIdx < ny && nzIdx >= 0 && nzIdx < nz;
-                    if (inBounds && set.Contains(Index(nxIdx, nyIdx, nzIdx))) continue;
+                    int nxIdx = ix + Dx[k];
+                    int nyIdx = iy + Dy[k];
+                    int nzIdx = iz + Dz[k];
+                    if (nxIdx >= 0 && nxIdx < nx && nyIdx >= 0 && nyIdx < ny && nzIdx >= 0 && nzIdx < nz)
+                    {
+                        if (occStamp[nxIdx + nx * (nyIdx + ny * nzIdx)] == occMark) continue;
+                    }
 
-                    Vector3 crossingMid = cVoxel + new Vector3(dx[k], dy[k], dz[k]) * h;
+                    Vector3 crossingMid = cVoxel + new Vector3(Dx[k], Dy[k], Dz[k]) * h;
 
-                    // Locate the 4 dual cells wrapping edge (voxel -> neighbor), ordered so (q1-q0)x(q2-q0) points along Dirs[k]
                     int c0, c1, c2, c3;
-                    if (k == 0) // +X: face at cx = ix + 1; (+Y x +Z = +X in Unity LH)
+                    if (k == 0)
                     {
                         int cx = ix + 1;
                         c0 = cx + sx * (iy + sy * iz);
@@ -341,7 +381,7 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c2 = cx + sx * ((iy + 1) + sy * (iz + 1));
                         c3 = cx + sx * (iy + sy * (iz + 1));
                     }
-                    else if (k == 1) // -X: face at cx = ix; (+Z x +Y = -X)
+                    else if (k == 1)
                     {
                         int cx = ix;
                         c0 = cx + sx * (iy + sy * iz);
@@ -349,7 +389,7 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c2 = cx + sx * ((iy + 1) + sy * (iz + 1));
                         c3 = cx + sx * ((iy + 1) + sy * iz);
                     }
-                    else if (k == 2) // +Y: face at cy = iy + 1; (+Z x +X = +Y)
+                    else if (k == 2)
                     {
                         int cy = iy + 1;
                         c0 = ix + sx * (cy + sy * iz);
@@ -357,7 +397,7 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c2 = (ix + 1) + sx * (cy + sy * (iz + 1));
                         c3 = (ix + 1) + sx * (cy + sy * iz);
                     }
-                    else if (k == 3) // -Y: face at cy = iy; (+X x +Z = -Y)
+                    else if (k == 3)
                     {
                         int cy = iy;
                         c0 = ix + sx * (cy + sy * iz);
@@ -365,7 +405,7 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c2 = (ix + 1) + sx * (cy + sy * (iz + 1));
                         c3 = ix + sx * (cy + sy * (iz + 1));
                     }
-                    else if (k == 4) // +Z: face at cz = iz + 1; (+X x +Y = +Z)
+                    else if (k == 4)
                     {
                         int cz = iz + 1;
                         c0 = ix + sx * (iy + sy * cz);
@@ -373,7 +413,7 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c2 = (ix + 1) + sx * ((iy + 1) + sy * cz);
                         c3 = ix + sx * ((iy + 1) + sy * cz);
                     }
-                    else // -Z: face at cz = iz; (+Y x +X = -Z)
+                    else
                     {
                         int cz = iz;
                         c0 = ix + sx * (iy + sy * cz);
@@ -382,31 +422,31 @@ namespace SurgiTwin.Simulation.Fragmentation
                         c3 = (ix + 1) + sx * (iy + sy * cz);
                     }
 
-                    int i0 = AccumulateDual(dualMap, dualList, c0, crossingMid);
-                    int i1 = AccumulateDual(dualMap, dualList, c1, crossingMid);
-                    int i2 = AccumulateDual(dualMap, dualList, c2, crossingMid);
-                    int i3 = AccumulateDual(dualMap, dualList, c3, crossingMid);
-                    quads.Add(i0); quads.Add(i1); quads.Add(i2); quads.Add(i3);
+                    int i0 = AccumulateDualFast(dualStamp, dualToIdx, dualMark, dualScratch, c0, crossingMid);
+                    int i1 = AccumulateDualFast(dualStamp, dualToIdx, dualMark, dualScratch, c1, crossingMid);
+                    int i2 = AccumulateDualFast(dualStamp, dualToIdx, dualMark, dualScratch, c2, crossingMid);
+                    int i3 = AccumulateDualFast(dualStamp, dualToIdx, dualMark, dualScratch, c3, crossingMid);
+                    quadScratch.Add(i0); quadScratch.Add(i1); quadScratch.Add(i2); quadScratch.Add(i3);
                 }
             }
 
-            var verts = new Vector3[dualList.Count];
-            for (int i = 0; i < dualList.Count; i++)
+            var verts = new Vector3[dualScratch.Count];
+            for (int i = 0; i < dualScratch.Count; i++)
             {
-                DualCellAcc acc = dualList[i];
+                DualCellAcc acc = dualScratch[i];
                 Vector3 pos = acc.count > 0 ? (acc.sum / acc.count) - frameOrigin : Vector3.zero;
                 if (float.IsNaN(pos.x) || float.IsNaN(pos.y) || float.IsNaN(pos.z)) pos = Vector3.zero;
                 verts[i] = pos;
             }
 
-            var tris = new int[(quads.Count / 4) * 6];
+            var tris = new int[(quadScratch.Count / 4) * 6];
             int ti = 0;
-            for (int q = 0; q < quads.Count; q += 4)
+            for (int q = 0; q < quadScratch.Count; q += 4)
             {
-                int a = quads[q];
-                int b = quads[q + 1];
-                int c = quads[q + 2];
-                int d = quads[q + 3];
+                int a = quadScratch[q];
+                int b = quadScratch[q + 1];
+                int c = quadScratch[q + 2];
+                int d = quadScratch[q + 3];
                 if ((verts[a] - verts[c]).sqrMagnitude <= (verts[b] - verts[d]).sqrMagnitude)
                 {
                     tris[ti++] = a; tris[ti++] = b; tris[ti++] = c;
@@ -428,20 +468,22 @@ namespace SurgiTwin.Simulation.Fragmentation
             return smooth;
         }
 
-        static int AccumulateDual(Dictionary<int, int> map, List<DualCellAcc> list, int dualKey, Vector3 mid)
+        static int AccumulateDualFast(int[] stampArr, int[] toIdxArr, int mark, List<DualCellAcc> list, int dualKey, Vector3 mid)
         {
-            if (!map.TryGetValue(dualKey, out int idx))
+            if (stampArr[dualKey] != mark)
             {
-                idx = list.Count;
-                map[dualKey] = idx;
+                int idx = list.Count;
+                stampArr[dualKey] = mark;
+                toIdxArr[dualKey] = idx;
                 list.Add(new DualCellAcc { index = idx, count = 1, sum = mid });
                 return idx;
             }
-            DualCellAcc acc = list[idx];
+            int existingIdx = toIdxArr[dualKey];
+            DualCellAcc acc = list[existingIdx];
             acc.count++;
             acc.sum += mid;
-            list[idx] = acc;
-            return idx;
+            list[existingIdx] = acc;
+            return existingIdx;
         }
     }
 }

@@ -35,7 +35,7 @@ namespace SurgiTwin.Simulation.Fragmentation
         public float linearDamping = 40f;         // crude stand-in for irrigation fluid
         public float angularDamping = 40f;
         public int randomSeed = 12345;            // fixed seed = repeatable simulations
-        public float refreshInterval = 0.15f;     // mesh/collider rebuild throttle (s)
+        public float refreshInterval = 0.22f;     // mesh/collider rebuild throttle (s)
 
         [Header("Fragment physics (UNCALIBRATED placeholders)")]
         [Tooltip("Sinking direction in the anatomy frame. In Member 2's frame +Y is superior and +Z anterior, so a supine patient gives (0,0,-1) = posterior.")]
