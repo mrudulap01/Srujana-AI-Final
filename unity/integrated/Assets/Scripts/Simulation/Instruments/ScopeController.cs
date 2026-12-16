@@ -1,6 +1,9 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Core;
+using SurgiTwin.Simulation.Laser;
 using SurgiTwin.Simulation.Navigation;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -50,6 +53,25 @@ namespace SurgiTwin.Simulation.Instruments
         public float bendLength = 0.025f;       // length of the bending section (2.5 cm)
         public float maxArticulation = 180f;    // degrees, each direction
         public float articulationSpeed = 60f;   // degrees per second
+        public bool limitDeflectionByChannel = true;
+        public ChannelDeflectionSettings deflectionSettings = new ChannelDeflectionSettings();
+
+        [Serializable]
+        public class ChannelDeflectionSettings
+        {
+            [Tooltip("Small laser fibre reference diameter in um (UNCALIBRATED placeholder).")]
+            public float smallFibreDiameterUm = 273f;
+            [Tooltip("Max tip bend reduction in degrees for small fibre (UNCALIBRATED placeholder).")]
+            public float smallFibrePenaltyDeg = 10f;
+            [Tooltip("Large laser fibre reference diameter in um (UNCALIBRATED placeholder).")]
+            public float largeFibreDiameterUm = 550f;
+            [Tooltip("Max tip bend reduction in degrees for large fibre (UNCALIBRATED placeholder).")]
+            public float largeFibrePenaltyDeg = 30f;
+            [Tooltip("Max tip bend reduction in degrees while basket occupies channel (UNCALIBRATED placeholder).")]
+            public float basketPenaltyDeg = 20f;
+            [Tooltip("Floor for clamped maximum articulation in degrees (UNCALIBRATED placeholder).")]
+            public float minEffectiveMaxArticulationDeg = 30f;
+        }
 
         [Header("Collision")]
         public bool collisionEnabled = true;
@@ -87,6 +109,7 @@ namespace SurgiTwin.Simulation.Instruments
         public int ActiveBranch { get { return activeBranch; } }
         public float Depth { get { return depth; } }
         public float Articulation { get { return articulation; } }
+        public float EffectiveMaxArticulation { get { return ComputeEffectiveMaxArticulation(); } }
         public float MaxDepth
         {
             get
@@ -109,6 +132,9 @@ namespace SurgiTwin.Simulation.Instruments
         string statusMsg = "";
         float statusUntil;
         float nextContactLogTime;
+        LaserMachine cachedLaser;
+        BasketController cachedBasket;
+        bool channelRefsResolved;
 
         void Awake()
         {
@@ -168,13 +194,52 @@ namespace SurgiTwin.Simulation.Instruments
             if (newDepth < minDepth) { newDepth = minDepth; speed = 0f; }
 
             // --- proposed roll and bend ---
+            float effMax = EffectiveMaxArticulation;
             float newRoll = Mathf.Repeat(rollDeg + roll * rollSpeed * mult * dt, 360f);
             float newArt = straighten
                 ? Mathf.MoveTowards(articulation, 0f, articulationSpeed * dt)
-                : Mathf.Clamp(articulation + bend * articulationSpeed * mult * dt, -maxArticulation, maxArticulation);
+                : Mathf.Clamp(articulation + bend * articulationSpeed * mult * dt, -effMax, effMax);
+            newArt = Mathf.Clamp(newArt, -effMax, effMax);
 
             if (newDepth != depth || newRoll != rollDeg || newArt != articulation)
                 CommitPose(newDepth, newArt, newRoll);
+        }
+
+        float ComputeEffectiveMaxArticulation()
+        {
+            if (!limitDeflectionByChannel) return maxArticulation;
+            if (!channelRefsResolved)
+            {
+                cachedLaser = GetComponent<LaserMachine>();
+                cachedBasket = GetComponent<BasketController>();
+                channelRefsResolved = true;
+            }
+            else
+            {
+                if (cachedLaser == null) cachedLaser = GetComponent<LaserMachine>();
+                if (cachedBasket == null) cachedBasket = GetComponent<BasketController>();
+            }
+
+            float penalty = 0f;
+            if (cachedBasket != null && cachedBasket.IsBasketActive)
+            {
+                penalty = deflectionSettings.basketPenaltyDeg;
+            }
+            else if (cachedLaser != null && cachedLaser.fibreInChannel)
+            {
+                float smallUm = Mathf.Max(1f, deflectionSettings.smallFibreDiameterUm);
+                float largeUm = Mathf.Max(smallUm + 1f, deflectionSettings.largeFibreDiameterUm);
+                float dUm = cachedLaser.settings != null ? cachedLaser.settings.fibreDiameterUm : smallUm;
+                if (dUm <= smallUm)
+                    penalty = deflectionSettings.smallFibrePenaltyDeg * Mathf.Clamp01(dUm / smallUm);
+                else if (dUm >= largeUm)
+                    penalty = deflectionSettings.largeFibrePenaltyDeg;
+                else
+                    penalty = Mathf.Lerp(deflectionSettings.smallFibrePenaltyDeg,
+                        deflectionSettings.largeFibrePenaltyDeg, (dUm - smallUm) / (largeUm - smallUm));
+            }
+            float floor = Mathf.Min(maxArticulation, Mathf.Max(0f, deflectionSettings.minEffectiveMaxArticulationDeg));
+            return Mathf.Max(floor, maxArticulation - Mathf.Max(0f, penalty));
         }
 
         // ------------------------------------------------------------------

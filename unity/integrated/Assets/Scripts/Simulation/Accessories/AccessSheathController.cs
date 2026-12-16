@@ -17,6 +17,7 @@ namespace SurgiTwin.Simulation.Accessories
     {
         public const string AccessoryId = "access_sheath";
         private const int TubeSides = 16;
+        private const int FixedRings = 32;
 
         [Header("References")]
         public ScopeController scope;
@@ -28,12 +29,14 @@ namespace SurgiTwin.Simulation.Accessories
         public Key toggleKey = Key.H;
         public bool inputEnabled = true;
         public bool requireGuidewireForSheath = false;
+        public bool animate = true;
 
         public event Action<string> AccessoryPlaced;
         public event Action<string> AccessoryRemoved;
 
         public bool IsPlaced { get; private set; }
         public float PlacedDepthM { get; private set; }
+        public float VisualProgress { get; private set; }
         public string LastBlockReason { get; private set; } = "";
 
         private MeshFilter sheathMf;
@@ -41,6 +44,11 @@ namespace SurgiTwin.Simulation.Accessories
         private Mesh sheathMesh;
         private Material sheathMat;
         private GameObject visualGo;
+        private Vector3[] preVerts;
+        private Vector3[] preNorms;
+        private int[] preTris;
+        private CenterlinePath animTrunk;
+        private float animTargetDepthM;
         private bool hasSavedBasketLimit;
         private float savedBasketMaxExtractableM;
 
@@ -71,6 +79,36 @@ namespace SurgiTwin.Simulation.Accessories
             if (inputEnabled && kb != null && kb[toggleKey].wasPressedThisFrame)
             {
                 Toggle();
+            }
+
+            if (visualGo == null || animTrunk == null || !animTrunk.IsValid) return;
+
+            float target = IsPlaced ? 1f : 0f;
+            if (!animate)
+            {
+                if (VisualProgress != target)
+                {
+                    VisualProgress = target;
+                    if (VisualProgress <= 1e-4f) visualGo.SetActive(false);
+                    else RebuildVisualMesh(animTrunk, Mathf.Max(0.002f, animTargetDepthM));
+                }
+                return;
+            }
+
+            if (Mathf.Abs(VisualProgress - target) > 1e-4f)
+            {
+                float dur = Mathf.Max(0.05f, settings.sheathSlideDurationS);
+                VisualProgress = Mathf.MoveTowards(VisualProgress, target, Time.deltaTime / dur);
+                if (VisualProgress <= 1e-4f && !IsPlaced)
+                {
+                    VisualProgress = 0f;
+                    visualGo.SetActive(false);
+                }
+                else
+                {
+                    if (!visualGo.activeSelf) visualGo.SetActive(true);
+                    RebuildVisualMesh(animTrunk, Mathf.Max(0.002f, animTargetDepthM * VisualProgress));
+                }
             }
         }
 
@@ -118,9 +156,19 @@ namespace SurgiTwin.Simulation.Accessories
 
             float hubDepth = scope != null && scope.network != null ? scope.network.JunctionDepth(trunk) : trunk.Length;
             PlacedDepthM = Mathf.Max(0.01f, Mathf.Min(trunk.Length, hubDepth - settings.sheathHubShortfallM));
+            animTrunk = trunk;
+            animTargetDepthM = PlacedDepthM;
 
             ApplyBasketLimit();
-            RebuildVisualMesh(trunk, PlacedDepthM);
+            if (!animate)
+            {
+                VisualProgress = 1f;
+                RebuildVisualMesh(trunk, PlacedDepthM);
+            }
+            else
+            {
+                RebuildVisualMesh(trunk, Mathf.Max(0.002f, PlacedDepthM * VisualProgress));
+            }
             if (visualGo != null) visualGo.SetActive(true);
 
             IsPlaced = true;
@@ -135,7 +183,11 @@ namespace SurgiTwin.Simulation.Accessories
             if (!IsPlaced) return false;
             IsPlaced = false;
             PlacedDepthM = 0f;
-            if (visualGo != null) visualGo.SetActive(false);
+            if (!animate || animTrunk == null || VisualProgress <= 1e-4f)
+            {
+                VisualProgress = 0f;
+                if (visualGo != null) visualGo.SetActive(false);
+            }
             RestoreBasketLimit();
             Debug.Log("[AccessSheath] Removed (simulated).");
             AccessoryRemoved?.Invoke(AccessoryId);
@@ -188,23 +240,38 @@ namespace SurgiTwin.Simulation.Accessories
             sheathMr.receiveShadows = false;
 
             sheathMesh = new Mesh { name = "AccessSheathMesh" };
+            sheathMesh.MarkDynamic();
+            preVerts = new Vector3[FixedRings * TubeSides];
+            preNorms = new Vector3[FixedRings * TubeSides];
+            preTris = new int[(FixedRings - 1) * TubeSides * 6];
+            int ti = 0;
+            for (int r = 0; r < FixedRings - 1; r++)
+            {
+                for (int s = 0; s < TubeSides; s++)
+                {
+                    int a = r * TubeSides + s;
+                    int b = r * TubeSides + (s + 1) % TubeSides;
+                    int c = (r + 1) * TubeSides + s;
+                    int d = (r + 1) * TubeSides + (s + 1) % TubeSides;
+                    preTris[ti++] = a; preTris[ti++] = c; preTris[ti++] = b;
+                    preTris[ti++] = b; preTris[ti++] = c; preTris[ti++] = d;
+                }
+            }
+            sheathMesh.vertices = preVerts;
+            sheathMesh.normals = preNorms;
+            sheathMesh.triangles = preTris;
             sheathMf.sharedMesh = sheathMesh;
             visualGo.SetActive(false);
         }
 
         private void RebuildVisualMesh(CenterlinePath trunk, float depth)
         {
-            if (sheathMesh == null) return;
-            int rings = Mathf.Clamp(Mathf.CeilToInt(depth / 0.005f) + 1, 2, 40);
+            if (sheathMesh == null || preVerts == null) return;
             float radius = Mathf.Max(0.001f, settings.sheathOuterDiameterM * 0.5f);
 
-            var verts = new Vector3[rings * TubeSides];
-            var norms = new Vector3[rings * TubeSides];
-            var tris = new int[(rings - 1) * TubeSides * 6];
-
-            for (int r = 0; r < rings; r++)
+            for (int r = 0; r < FixedRings; r++)
             {
-                float d = depth * r / (rings - 1);
+                float d = depth * r / (FixedRings - 1);
                 trunk.Sample(d, out Vector3 wp, out Quaternion wq);
                 Vector3 localCentre = transform.InverseTransformPoint(wp);
                 Vector3 right = transform.InverseTransformDirection(wq * Vector3.right);
@@ -215,29 +282,13 @@ namespace SurgiTwin.Simulation.Accessories
                     float ang = 2f * Mathf.PI * s / TubeSides;
                     Vector3 radial = Mathf.Cos(ang) * right + Mathf.Sin(ang) * up;
                     int idx = r * TubeSides + s;
-                    verts[idx] = localCentre + radial * radius;
-                    norms[idx] = radial.normalized;
+                    preVerts[idx] = localCentre + radial * radius;
+                    preNorms[idx] = radial.normalized;
                 }
             }
 
-            int ti = 0;
-            for (int r = 0; r < rings - 1; r++)
-            {
-                for (int s = 0; s < TubeSides; s++)
-                {
-                    int a = r * TubeSides + s;
-                    int b = r * TubeSides + (s + 1) % TubeSides;
-                    int c = (r + 1) * TubeSides + s;
-                    int d = (r + 1) * TubeSides + (s + 1) % TubeSides;
-                    tris[ti++] = a; tris[ti++] = c; tris[ti++] = b;
-                    tris[ti++] = b; tris[ti++] = c; tris[ti++] = d;
-                }
-            }
-
-            sheathMesh.Clear();
-            sheathMesh.vertices = verts;
-            sheathMesh.normals = norms;
-            sheathMesh.triangles = tris;
+            sheathMesh.vertices = preVerts;
+            sheathMesh.normals = preNorms;
             sheathMesh.RecalculateBounds();
         }
     }

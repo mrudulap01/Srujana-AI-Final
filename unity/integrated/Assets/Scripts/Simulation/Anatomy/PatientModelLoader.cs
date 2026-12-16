@@ -88,6 +88,14 @@ namespace SurgiTwin.Simulation.Anatomy
             return transform.TransformPoint(localClamped);
         }
 
+        /// <summary>World unit direction pointing toward the ureter opening along the nearest lumen segment.</summary>
+        public Vector3 GetOutflowDirection(Vector3 worldPoint)
+        {
+            if (Lumen == null) return Vector3.zero;
+            Vector3 localDir = Lumen.OutflowDirection(transform.InverseTransformPoint(worldPoint));
+            return localDir.sqrMagnitude > 1e-12f ? transform.TransformDirection(localDir).normalized : Vector3.zero;
+        }
+
         [ContextMenu("Load Patient Model (Play mode only)")]
         public void Load()
         {

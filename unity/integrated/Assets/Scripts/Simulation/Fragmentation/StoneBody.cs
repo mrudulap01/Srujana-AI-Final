@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SurgiTwin.Simulation.Fluid;
 using UnityEngine;
 
 namespace SurgiTwin.Simulation.Fragmentation
@@ -33,6 +34,7 @@ namespace SurgiTwin.Simulation.Fragmentation
 
         public bool smoothDisplay = true;
         public bool enforceRadiusContainment = true;
+        public bool fragmentsFollowFlow = true;
 
         Mesh cachedExtentMesh;
         Vector3 cachedExtentScale;
@@ -360,6 +362,49 @@ namespace SurgiTwin.Simulation.Fragmentation
             FragmentationSettings s = FragmentManager.Instance.settings;
             if (s.gravityDirection.sqrMagnitude > 1e-6f)
                 rbBody.AddForce(s.gravityDirection.normalized * s.effectiveGravity, ForceMode.Acceleration);
+
+            if (fragmentsFollowFlow && (FragmentManager.Existing == null || FragmentManager.Existing.fragmentsFollowFlow))
+            {
+                FluidSimulationManager fluid = FluidSimulationManager.Current;
+                if (fluid != null)
+                {
+                    float q = fluid.CurrentFlowMlMin;
+                    if (q > 1e-4f)
+                    {
+                        float qScale = q / Mathf.Max(0.1f, s.flowReferenceMlMin);
+                        float sizeM = Mathf.Max(0.0005f, MaxExtentM);
+                        float invSizeScale = Mathf.Clamp(s.flowReferenceSizeM / sizeM, 0.25f, 3.0f);
+                        Vector3 flowAccel = Vector3.zero;
+
+                        Transform tipTr = fluid.FlowTipTransform;
+                        if (tipTr != null && s.flowJetRadiusM > 1e-5f)
+                        {
+                            float dist = Vector3.Distance(rbBody.position, tipTr.position);
+                            if (dist < s.flowJetRadiusM)
+                            {
+                                float falloff = 1f - dist / s.flowJetRadiusM;
+                                flowAccel += tipTr.forward * (s.flowJetAccelAtRefMps2 * qScale * invSizeScale * falloff);
+                            }
+                        }
+
+                        Vector3 driftDir = fluid.ResolveOutflowDirection(rbBody.position);
+                        if (driftDir.sqrMagnitude > 1e-6f)
+                        {
+                            flowAccel += driftDir.normalized * (s.flowDriftAccelAtRefMps2 * qScale * invSizeScale);
+                        }
+
+                        float maxA = Mathf.Max(0f, s.flowMaxAccelMps2);
+                        if (flowAccel.sqrMagnitude > maxA * maxA)
+                        {
+                            flowAccel = flowAccel.normalized * maxA;
+                        }
+                        if (flowAccel.sqrMagnitude > 1e-12f)
+                        {
+                            rbBody.AddForce(flowAccel, ForceMode.Acceleration);
+                        }
+                    }
+                }
+            }
 
             // wall guard: the lumen wall has no thickness, so a piece can slip through it.
             // Keep the full fragment radius inside the lumen so pieces do not poke out of the wall.

@@ -38,6 +38,16 @@ namespace SurgiTwin.Simulation.Accessories
         [Tooltip("Maximum scope depth allowed for stent placement when precondition enabled (UNCALIBRATED placeholder).")]
         public float stentMaxScopeDepthM = 0.010f;
 
+        [Header("Animation (display-only UNCALIBRATED placeholders)")]
+        [Tooltip("Duration in seconds for access sheath slide-in/out animation (UNCALIBRATED placeholder).")]
+        public float sheathSlideDurationS = 1.5f;
+        [Tooltip("Duration in seconds for DJ stent shaft growth along the path (UNCALIBRATED placeholder).")]
+        public float stentGrowDurationS = 2.0f;
+        [Tooltip("Duration in seconds for DJ stent proximal curl formation (UNCALIBRATED placeholder).")]
+        public float stentCurlDurationS = 0.6f;
+        [Tooltip("Number of turns in the DJ stent proximal hub curl (UNCALIBRATED placeholder).")]
+        public float stentCurlTurns = 1.5f;
+
         [Header("Irrigation Pump / Bag (UNCALIBRATED placeholder)")]
         [Tooltip("Minimum pump pressure setting in cmH2O (UNCALIBRATED placeholder).")]
         public float minPumpPressureCmH2O = 20f;

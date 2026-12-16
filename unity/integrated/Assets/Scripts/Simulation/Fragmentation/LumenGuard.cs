@@ -13,6 +13,7 @@ namespace SurgiTwin.Simulation.Fragmentation
     {
         bool IsSphereInsideLumen(Vector3 worldPoint, float radiusM);
         Vector3 ClampInsideLumen(Vector3 worldPoint, float radiusM);
+        Vector3 GetOutflowDirection(Vector3 worldPoint);
     }
 
     public static class LumenGuard

@@ -30,6 +30,7 @@ namespace SurgiTwin.Simulation.Fragmentation
         public int maxFragments = 150;
         public int maxMeshRebuildsPerFrame = 2;
         public bool showHud = true;
+        public bool fragmentsFollowFlow = true;
 
         public event Action<StoneBody, StoneBody[]> BodySplit;   // parent, children
         public event Action<StoneBody> BodyRetrieved;

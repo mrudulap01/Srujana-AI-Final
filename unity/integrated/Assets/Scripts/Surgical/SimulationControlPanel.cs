@@ -1291,7 +1291,7 @@ namespace SurgiTwin.Surgical
 
             if (scopeStatusText != null)
             {
-                scopeStatusText.text = $"Path: {sc.ActivePathName} | Depth {sc.Depth * 100f:F1}/{sc.MaxDepth * 100f:F1} cm | Bend {sc.Articulation:F0} deg{(sc.InContact ? " [CONTACT]" : "")}";
+                scopeStatusText.text = $"Path: {sc.ActivePathName} | Depth {sc.Depth * 100f:F1}/{sc.MaxDepth * 100f:F1} cm | Bend {sc.Articulation:F0}/{sc.EffectiveMaxArticulation:F0} deg (sim){(sc.InContact ? " [CONTACT]" : "")}";
             }
 
             int ab = sc.ActiveBranch;

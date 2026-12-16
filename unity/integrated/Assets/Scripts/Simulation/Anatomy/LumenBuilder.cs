@@ -157,6 +157,51 @@ namespace SurgiTwin.Simulation.Anatomy
             return bestCenter + radial * (maxOffset / dist);
         }
 
+        /// <summary>
+        /// Unit vector pointing toward the ureter opening (index 0 of tubePts[0]) along the nearest lumen centerline.
+        /// Returns Vector3.zero if no path points exist. Zero heap allocations.
+        /// </summary>
+        public Vector3 OutflowDirection(Vector3 p)
+        {
+            float bestDistSq = float.MaxValue;
+            Vector3 bestDir = Vector3.zero;
+            int bestTube = -1;
+
+            for (int k = 0; k < tubePts.Count; k++)
+            {
+                Vector3[] pts = tubePts[k];
+                for (int i = 0; i < pts.Length - 1; i++)
+                {
+                    Vector3 a = pts[i];
+                    Vector3 ab = pts[i + 1] - a;
+                    float den = ab.sqrMagnitude;
+                    if (den < 1e-14f) continue;
+                    float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / den);
+                    float dSq = (p - (a + ab * t)).sqrMagnitude;
+                    if (dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        bestTube = k;
+                        bestDir = -ab.normalized; // points from proximal/tip toward index 0 (hub or ureter opening)
+                    }
+                }
+            }
+
+            // If in a calyx near the pelvis hub, blend/steer down the ureter tube (tube 0) toward index 0.
+            if (bestTube > 0 && tubePts.Count > 0 && tubePts[0].Length >= 2)
+            {
+                float hubDistSq = (p - hub).sqrMagnitude;
+                if (hubRadius > 0f && hubDistSq <= hubRadius * hubRadius * 1.44f)
+                {
+                    Vector3[] u = tubePts[0];
+                    Vector3 dirU = u[u.Length - 2] - u[u.Length - 1];
+                    if (dirU.sqrMagnitude > 1e-14f) bestDir = dirU.normalized;
+                }
+            }
+
+            return bestDir;
+        }
+
         /// <summary>Is p inside any part other than 'self' (self = -1 means the hub sphere itself)?</summary>
         public bool InsideOther(Vector3 p, int self)
         {

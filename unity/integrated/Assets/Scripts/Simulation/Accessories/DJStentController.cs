@@ -16,7 +16,7 @@ namespace SurgiTwin.Simulation.Accessories
     {
         public const string AccessoryId = "dj_stent";
         private const int ShaftPoints = 28;
-        private const int CurlPoints = 18;
+        private const int CurlPoints = 24;
 
         [Header("References")]
         public ScopeController scope;
@@ -26,16 +26,22 @@ namespace SurgiTwin.Simulation.Accessories
         public Key toggleKey = Key.J;
         public bool inputEnabled = true;
         public bool requireScopeWithdrawnForStent = false;
+        public bool animate = true;
 
         public event Action<string> AccessoryPlaced;
         public event Action<string> AccessoryRemoved;
 
         public bool IsPlaced { get; private set; }
+        public float ShaftProgress { get; private set; }
+        public float CurlProgress { get; private set; }
+        public float VisualProgress => Mathf.Clamp01(0.75f * ShaftProgress + 0.25f * CurlProgress);
         public string LastBlockReason { get; private set; } = "";
 
         private LineRenderer stentLine;
         private Material stentMat;
         private readonly Vector3[] posBuf = new Vector3[ShaftPoints + CurlPoints];
+        private CenterlinePath animTrunk;
+        private float animHubDepthM;
 
         private void Awake()
         {
@@ -54,6 +60,66 @@ namespace SurgiTwin.Simulation.Accessories
             if (inputEnabled && kb != null && kb[toggleKey].wasPressedThisFrame)
             {
                 Toggle();
+            }
+
+            if (stentLine == null || animTrunk == null || !animTrunk.IsValid) return;
+
+            if (!animate)
+            {
+                float target = IsPlaced ? 1f : 0f;
+                if (ShaftProgress != target || CurlProgress != target)
+                {
+                    ShaftProgress = target;
+                    CurlProgress = target;
+                    if (IsPlaced) UpdateVisualGeometry(animTrunk, animHubDepthM, 1f, 1f);
+                    else stentLine.enabled = false;
+                }
+                return;
+            }
+
+            bool dirty = false;
+            float growDur = Mathf.Max(0.05f, settings.stentGrowDurationS);
+            float curlDur = Mathf.Max(0.05f, settings.stentCurlDurationS);
+
+            if (IsPlaced)
+            {
+                if (ShaftProgress < 1f)
+                {
+                    ShaftProgress = Mathf.MoveTowards(ShaftProgress, 1f, Time.deltaTime / growDur);
+                    dirty = true;
+                }
+                else if (CurlProgress < 1f)
+                {
+                    CurlProgress = Mathf.MoveTowards(CurlProgress, 1f, Time.deltaTime / curlDur);
+                    dirty = true;
+                }
+            }
+            else
+            {
+                if (CurlProgress > 0f)
+                {
+                    CurlProgress = Mathf.MoveTowards(CurlProgress, 0f, Time.deltaTime / curlDur);
+                    dirty = true;
+                }
+                else if (ShaftProgress > 0f)
+                {
+                    ShaftProgress = Mathf.MoveTowards(ShaftProgress, 0f, Time.deltaTime / growDur);
+                    dirty = true;
+                }
+            }
+
+            if (dirty)
+            {
+                if (!IsPlaced && ShaftProgress <= 1e-4f && CurlProgress <= 1e-4f)
+                {
+                    ShaftProgress = 0f;
+                    CurlProgress = 0f;
+                    stentLine.enabled = false;
+                }
+                else
+                {
+                    UpdateVisualGeometry(animTrunk, animHubDepthM, ShaftProgress, CurlProgress);
+                }
             }
         }
 
@@ -84,8 +150,20 @@ namespace SurgiTwin.Simulation.Accessories
 
             float hubDepth = scope != null && scope.network != null ? scope.network.JunctionDepth(trunk) : trunk.Length;
             float clampedHub = Mathf.Clamp(hubDepth, 0.01f, trunk.Length);
+            animTrunk = trunk;
+            animHubDepthM = clampedHub;
 
-            UpdateVisualGeometry(trunk, clampedHub);
+            if (!animate)
+            {
+                ShaftProgress = 1f;
+                CurlProgress = 1f;
+                UpdateVisualGeometry(trunk, clampedHub, 1f, 1f);
+            }
+            else
+            {
+                UpdateVisualGeometry(trunk, clampedHub, ShaftProgress, CurlProgress);
+            }
+
             IsPlaced = true;
             Debug.Log($"[DJStent] Placed (simulated) along trunk to hub {clampedHub * 100f:F1} cm.");
             AccessoryPlaced?.Invoke(AccessoryId);
@@ -96,7 +174,12 @@ namespace SurgiTwin.Simulation.Accessories
         {
             if (!IsPlaced) return false;
             IsPlaced = false;
-            if (stentLine != null) stentLine.enabled = false;
+            if (!animate || animTrunk == null || (ShaftProgress <= 1e-4f && CurlProgress <= 1e-4f))
+            {
+                ShaftProgress = 0f;
+                CurlProgress = 0f;
+                if (stentLine != null) stentLine.enabled = false;
+            }
             Debug.Log("[DJStent] Removed (simulated).");
             AccessoryRemoved?.Invoke(AccessoryId);
             return true;
@@ -132,34 +215,51 @@ namespace SurgiTwin.Simulation.Accessories
             stentLine.enabled = false;
         }
 
-        private void UpdateVisualGeometry(CenterlinePath trunk, float hubDepth)
+        private void UpdateVisualGeometry(CenterlinePath trunk, float hubDepth, float growP, float curlP)
         {
             if (stentLine == null) return;
+            float clampedGrow = Mathf.Clamp01(growP);
+            float clampedCurl = Mathf.Clamp01(curlP);
+            if (clampedGrow <= 1e-4f)
+            {
+                stentLine.enabled = false;
+                return;
+            }
+
             float diam = Mathf.Max(0.0005f, settings.stentDiameterM);
             stentLine.startWidth = diam;
             stentLine.endWidth = diam;
 
+            float reachedDepth = Mathf.Max(0.001f, hubDepth * clampedGrow);
             for (int i = 0; i < ShaftPoints; i++)
             {
-                float d = hubDepth * i / (ShaftPoints - 1);
+                float d = reachedDepth * i / (ShaftPoints - 1);
                 trunk.Sample(d, out Vector3 wp, out Quaternion wq);
                 posBuf[i] = wp + (wq * new Vector3(0.0006f, 0f, 0f));
             }
 
-            // Proximal pigtail curl inside the pelvis hub
-            trunk.Sample(hubDepth, out Vector3 hubPos, out Quaternion hubRot);
-            Vector3 curlRight = hubRot * Vector3.right;
-            Vector3 curlFwd = hubRot * Vector3.forward;
-            float r = Mathf.Max(0.001f, settings.stentCurlRadiusM);
-            Vector3 curlCenter = posBuf[ShaftPoints - 1] - curlRight * r;
-            for (int j = 0; j < CurlPoints; j++)
+            int totalCount = ShaftPoints;
+            if (clampedCurl > 1e-3f && clampedGrow >= 0.99f)
             {
-                float ang = (1.5f * Mathf.PI) * (j + 1) / CurlPoints;
-                posBuf[ShaftPoints + j] = curlCenter + (Mathf.Cos(ang) * curlRight + Mathf.Sin(ang) * curlFwd) * r;
+                trunk.Sample(hubDepth, out _, out Quaternion hubRot);
+                Vector3 curlRight = hubRot * Vector3.right;
+                Vector3 curlFwd = hubRot * Vector3.forward;
+                float r = Mathf.Max(0.001f, settings.stentCurlRadiusM);
+                Vector3 curlCenter = posBuf[ShaftPoints - 1] - curlRight * r;
+                int curlCount = Mathf.Clamp(Mathf.CeilToInt(CurlPoints * clampedCurl), 1, CurlPoints);
+                float maxAngle = Mathf.Max(0.25f, settings.stentCurlTurns) * (2f * Mathf.PI) * clampedCurl;
+                for (int j = 0; j < curlCount; j++)
+                {
+                    float frac = (float)(j + 1) / curlCount;
+                    float ang = maxAngle * frac;
+                    float radialScale = Mathf.Lerp(1f, 0.78f, frac * clampedCurl);
+                    posBuf[ShaftPoints + j] = curlCenter + (Mathf.Cos(ang) * curlRight + Mathf.Sin(ang) * curlFwd) * (r * radialScale);
+                }
+                totalCount += curlCount;
             }
 
-            stentLine.positionCount = posBuf.Length;
-            for (int i = 0; i < posBuf.Length; i++) stentLine.SetPosition(i, posBuf[i]);
+            stentLine.positionCount = totalCount;
+            for (int i = 0; i < totalCount; i++) stentLine.SetPosition(i, posBuf[i]);
             stentLine.enabled = true;
         }
     }

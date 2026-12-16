@@ -50,7 +50,7 @@ namespace SurgiTwin.Surgical
             InstrumentKit kit = sc.GetComponent<InstrumentKit>();
             FragmentManager fm = FragmentManager.Existing ?? FindFirstObjectByType<FragmentManager>();
 
-            string scopePart = $"Scope {sc.Depth * 100f:F1}cm ({sc.ActivePathName}) | Bend {sc.Articulation:F0}deg";
+            string scopePart = $"Scope {sc.Depth * 100f:F1}cm ({sc.ActivePathName}) | Bend {sc.Articulation:F0}/{sc.EffectiveMaxArticulation:F0}deg";
             string laserPart = laser == null
                 ? "Laser: n/a"
                 : (laser.IsFiring ? "Laser: FIRING" : (laser.IsReady ? "Laser: READY" : "Laser: STANDBY"))

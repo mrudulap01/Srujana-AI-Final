@@ -18,6 +18,11 @@ namespace SurgiTwin.Simulation.Fluid
     [RequireComponent(typeof(ScopeController))]
     public class FluidSimulationManager : MonoBehaviour
     {
+        public static FluidSimulationManager Current { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() { Current = null; }
+
         [Header("Configuration (UNCALIBRATED placeholders)")]
         public bool simulationEnabled = true;
         public FluidSettings settings = new FluidSettings();
@@ -36,6 +41,8 @@ namespace SurgiTwin.Simulation.Fluid
         public float IntrarenalPressureMmHg => Irrigation.IntrarenalPressureMmHg;
         public float InflowMlMin => Irrigation.InflowMlMin;
         public float OutflowMlMin => Irrigation.OutflowMlMin;
+        public float CurrentFlowMlMin => simulationEnabled ? Irrigation.OutflowMlMin : 0f;
+        public Transform FlowTipTransform => scope != null ? scope.tip : null;
         public float FluidTemperatureRiseK => (float)Thermal.FluidTemperatureRiseK;
         public float OpticalVisibility => Visibility.Visibility;
 
@@ -63,18 +70,26 @@ namespace SurgiTwin.Simulation.Fluid
 
         private void Awake()
         {
+            Current = this;
             ResolveDependencies();
             ResetSimulation();
         }
 
         private void OnEnable()
         {
+            Current = this;
             HookFragments();
         }
 
         private void OnDisable()
         {
+            if (ReferenceEquals(Current, this)) Current = null;
             UnhookFragments();
+        }
+
+        private void OnDestroy()
+        {
+            if (ReferenceEquals(Current, this)) Current = null;
         }
 
         public void ResolveDependencies()
@@ -159,6 +174,22 @@ namespace SurgiTwin.Simulation.Fluid
             Visibility.Step(dt, settings, Irrigation.OutflowM3s);
 
             RecordSessionStatsAndWarnings(dt, currentTimeS);
+        }
+
+        public Vector3 ResolveOutflowDirection(Vector3 worldPoint)
+        {
+            if (LumenGuard.Current is ISphereLumenBounds sphereLumen)
+            {
+                Vector3 d = sphereLumen.GetOutflowDirection(worldPoint);
+                if (d.sqrMagnitude > 1e-6f) return d;
+            }
+            if (scope != null && scope.path != null && scope.path.IsValid)
+            {
+                float approxDepth = Mathf.Max(0f, scope.Depth - 0.002f);
+                scope.path.Sample(approxDepth, out _, out Quaternion rot);
+                return -(rot * Vector3.forward);
+            }
+            return Vector3.zero;
         }
 
         public Dictionary<string, object> BuildSessionResultsDictionary()

@@ -45,6 +45,20 @@ namespace SurgiTwin.Simulation.Fragmentation
         [Tooltip("A fragment further than this from where it was created is frozen as 'left the anatomy'.")]
         public float escapeDistanceM = 0.25f;
 
+        [Header("Irrigation flow carry (UNCALIBRATED placeholders)")]
+        [Tooltip("Radius around scope tip pushed forward by irrigation jet (m, UNCALIBRATED placeholder).")]
+        public float flowJetRadiusM = 0.006f;
+        [Tooltip("Jet push acceleration at reference flow/size (m/s^2, UNCALIBRATED placeholder).")]
+        public float flowJetAccelAtRefMps2 = 0.35f;
+        [Tooltip("Weak lumen outflow drift toward ureter opening at reference flow/size (m/s^2, UNCALIBRATED placeholder).")]
+        public float flowDriftAccelAtRefMps2 = 0.16f;
+        [Tooltip("Reference irrigation flow rate Q in mL/min (UNCALIBRATED placeholder).")]
+        public float flowReferenceMlMin = 15f;
+        [Tooltip("Reference fragment extent in m for 1/size scaling (UNCALIBRATED placeholder).")]
+        public float flowReferenceSizeM = 0.002f;
+        [Tooltip("Maximum flow-induced acceleration magnitude in m/s^2 (UNCALIBRATED placeholder).")]
+        public float flowMaxAccelMps2 = 1.5f;
+
         public float Hardness(float meanHu)
         {
             if (meanHu <= 0f) return 1f;
