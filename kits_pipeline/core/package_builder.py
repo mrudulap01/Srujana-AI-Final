@@ -248,6 +248,8 @@ def _build_package_from_volumes(
     smoothing_iters: int = 10,
     decimate_ratio: float = 0.5,
     min_component_voxels: int = 5,
+    stone_calyx: str = "auto",
+    stone_seed: int | None = None,
     notices: list[str] | None = None,
     source_volume_file: str | None = None,
     source_dataset_case: str | None = None,
@@ -411,30 +413,98 @@ def _build_package_from_volumes(
         "No independent clinical or surgical simulation validation has been performed.",
     ]
 
+    precomputed_sides: dict[str, Any] | None = None
+    precomputed_warnings: list[str] = []
+    precomputed_affine_ras: np.ndarray | None = None
+    precomputed_shape_xyz: tuple[int, int, int] | None = None
+    precomputed_k_masks_xyz: dict[str, np.ndarray] | None = None
+    has_left = "kidney_left" in kidney_masks_zyx and "kidney_left" in ras_meshes
+    has_right = "kidney_right" in kidney_masks_zyx and "kidney_right" in ras_meshes
+    chosen_stone_target: tuple[str, str, float] | None = None  # (side, calyx_name, max_diam_mm)
+
     if insert_synthetic_stone:
         from core.stone_insertion import (
             KITS_SYNTHETIC_DATA_WARNING,
             SYNTHETIC_STONE_SCHEMA_PROVENANCE,
+            generate_synthetic_stone_along_calyx,
             generate_synthetic_stone_inside_mesh,
+            resolve_stone_calyx_and_seed,
         )
-        if "kidney_left" not in gltf_meshes:
-            raise ValueError(
-                "Cannot insert synthetic test stone: 'kidney_left' was not found in the extracted structures."
+        if add_generic_centerlines and (has_left or has_right):
+            from core.m2_generic import centerline as m2_centerline
+            from core.m2_generic import generic_collecting_system as m2_generic_cs
+
+            precomputed_affine_ras = _ras_affine_xyz_for_volume(labelmap_volume)
+            precomputed_shape_xyz = (
+                int(labelmap_volume.shape_zyx[2]),
+                int(labelmap_volume.shape_zyx[1]),
+                int(labelmap_volume.shape_zyx[0]),
             )
-        # Load the exported float32 GLB so clearance/containment checks match the shipped mesh binary
-        kidney_left_glb_path = out_path / "kidney_left.glb"
-        kidney_left_mesh = (
-            trimesh.load(kidney_left_glb_path, force="mesh")
-            if kidney_left_glb_path.is_file()
-            else gltf_meshes["kidney_left"]
-        )
-        stone_mesh, stone_info = generate_synthetic_stone_inside_mesh(
-            kidney_left_mesh,
-            diameter_units=8.0 / 1000.0,
-            unit_scale_to_mm=1000.0,
-            seed=42,
-            medial_low_x=True,
-        )
+            precomputed_k_masks_xyz = {}
+            for kname, has_side in (("kidney_right", has_right), ("kidney_left", has_left)):
+                if has_side:
+                    precomputed_k_masks_xyz[kname] = np.transpose(kidney_masks_zyx[kname], (2, 1, 0))
+                else:
+                    dummy = np.zeros(precomputed_shape_xyz, dtype=bool)
+                    dx, dy, dz = (min(3, s) for s in precomputed_shape_xyz)
+                    dummy[:dx, :dy, :dz] = True
+                    precomputed_k_masks_xyz[kname] = dummy
+            precomputed_sides, precomputed_warnings = m2_generic_cs.generate(
+                precomputed_k_masks_xyz, [], precomputed_affine_ras, precomputed_shape_xyz
+            )
+
+            target_side = "left" if has_left else "right"
+            target_kidney_id = f"kidney_{target_side}"
+            kidney_target_glb_path = out_path / f"{target_kidney_id}.glb"
+            kidney_target_mesh = (
+                trimesh.load(kidney_target_glb_path, force="mesh")
+                if kidney_target_glb_path.is_file()
+                else gltf_meshes[target_kidney_id]
+            )
+            chosen_calyx, eff_seed = resolve_stone_calyx_and_seed(
+                study_id=study_id,
+                stone_calyx=stone_calyx,
+                stone_seed=stone_seed,
+            )
+            calyx_id = f"calyx_{chosen_calyx}_{target_side}"
+            calyx_entry = next(
+                (c for c in precomputed_sides[target_side]["calyces"] if c["id"] == calyx_id),
+                precomputed_sides[target_side]["calyces"][0],
+            )
+            calyx_pts_glb = np.asarray(calyx_entry["points_m"], dtype=np.float64)
+            stone_mesh, stone_info = generate_synthetic_stone_along_calyx(
+                kidney_target_mesh,
+                calyx_pts_glb,
+                diameter_units=8.0 / 1000.0,
+                unit_scale_to_mm=1000.0,
+                seed=eff_seed,
+                kidney_id=target_kidney_id,
+                calyx_name=chosen_calyx,
+            )
+        else:
+            if "kidney_left" not in gltf_meshes:
+                raise ValueError(
+                    "Cannot insert synthetic test stone: 'kidney_left' was not found in the extracted structures."
+                )
+            target_kidney_id = "kidney_left"
+            target_side = "left"
+            # Load the exported float32 GLB so clearance/containment checks match the shipped mesh binary
+            kidney_left_glb_path = out_path / "kidney_left.glb"
+            kidney_left_mesh = (
+                trimesh.load(kidney_left_glb_path, force="mesh")
+                if kidney_left_glb_path.is_file()
+                else gltf_meshes["kidney_left"]
+            )
+            eff_seed = 42 if stone_seed is None else int(stone_seed)
+            chosen_calyx = "sinus"
+            stone_mesh, stone_info = generate_synthetic_stone_inside_mesh(
+                kidney_left_mesh,
+                diameter_units=8.0 / 1000.0,
+                unit_scale_to_mm=1000.0,
+                seed=eff_seed,
+                medial_low_x=True,
+            )
+
         stone_glb_bytes = export_mesh(
             stone_mesh,
             "glb",
@@ -451,27 +521,35 @@ def _build_package_from_volumes(
             stone_ras.invert()
         ras_meshes["stone_001"] = stone_ras
         stone_vol_mm3 = float(abs(stone_ras.volume)) if stone_ras.is_watertight else 0.0
+        stone_max_d_mm = float(_max_diameter_mm(stone_ras))
 
         stone_centroid_ras = np.asarray(stone_ras.centroid, dtype=np.float64)
         stone_centroid_unity = ras_mm_to_unity_m(stone_centroid_ras.reshape(1, 3))[0]
+        if add_generic_centerlines and precomputed_sides is not None:
+            chosen_stone_target = (target_side, chosen_calyx, stone_max_d_mm)
+
+        seg_params: dict[str, Any] = {
+            "target_region": stone_info["target_region"],
+            "requested_diameter_mm": 8.0,
+            "seed": eff_seed,
+        }
+        if "stone_calyx" in stone_info:
+            seg_params["stone_calyx"] = stone_info["stone_calyx"]
+            seg_params["calyx_fraction"] = stone_info["calyx_fraction"]
 
         structures_list.append(
             {
                 "id": "stone_001",
                 "type": "stone",
-                "side": "left",
+                "side": target_side,
                 "file": stone_glb_path.name,
                 "provenance": SYNTHETIC_STONE_SCHEMA_PROVENANCE,
                 "patient_specific": False,
                 "validated": False,
                 "segmentation": {
-                    "method": "synthetic_sinus_insertion",
+                    "method": "synthetic_calyx_insertion" if "stone_calyx" in stone_info else "synthetic_sinus_insertion",
                     "tool_version": "kits_pipeline.core.stone_insertion",
-                    "parameters": {
-                        "target_region": stone_info["target_region"],
-                        "requested_diameter_mm": 8.0,
-                        "seed": 42,
-                    },
+                    "parameters": seg_params,
                 },
                 "measurements": {
                     "volume_mm3": round(stone_vol_mm3, 3),
@@ -479,8 +557,8 @@ def _build_package_from_volumes(
                     "centroid_unity_m": [round(float(v), 6) for v in stone_centroid_unity],
                     "bbox_min_mm": [round(float(v), 3) for v in stone_ras.bounds[0]],
                     "bbox_max_mm": [round(float(v), 3) for v in stone_ras.bounds[1]],
-                    "max_diameter_mm": round(_max_diameter_mm(stone_ras), 3),
-                    "parent_kidney": "kidney_left",
+                    "max_diameter_mm": round(stone_max_d_mm, 3),
+                    "parent_kidney": target_kidney_id,
                 },
                 "mesh_stats": {
                     "vertices": int(stone_info["vertices"]),
@@ -494,7 +572,7 @@ def _build_package_from_volumes(
         is_synthetic = True
         limitations.insert(
             0,
-            "SYNTHETIC STONE: stone_001 is artificially inserted into kidney_left for simulation testing only "
+            f"SYNTHETIC STONE: stone_001 is artificially inserted into {target_kidney_id} for simulation testing only "
             "and is NOT a patient finding.",
         )
 
@@ -518,8 +596,6 @@ def _build_package_from_volumes(
         from core.m2_generic import centerline as m2_centerline
         from core.m2_generic import generic_collecting_system as m2_generic_cs
 
-        has_left = "kidney_left" in kidney_masks_zyx and "kidney_left" in ras_meshes
-        has_right = "kidney_right" in kidney_masks_zyx and "kidney_right" in ras_meshes
         for side_flag, kname in ((has_left, "kidney_left"), (has_right, "kidney_right")):
             if not side_flag:
                 side_label = kname.split("_")[1]
@@ -528,40 +604,84 @@ def _build_package_from_volumes(
                 not_available_entries.append({"type": f"centerlines_{side_label}", "reason": msg})
 
         if has_left or has_right:
-            affine_ras = _ras_affine_xyz_for_volume(labelmap_volume)
-            shape_xyz = (
-                int(labelmap_volume.shape_zyx[2]),
-                int(labelmap_volume.shape_zyx[1]),
-                int(labelmap_volume.shape_zyx[0]),
-            )
-            k_masks_xyz: dict[str, np.ndarray] = {}
-            for kname, has_side in (("kidney_right", has_right), ("kidney_left", has_left)):
-                if has_side:
-                    k_masks_xyz[kname] = np.transpose(kidney_masks_zyx[kname], (2, 1, 0))
-                else:
-                    # Non-degenerate local dummy solely so unmodified generate() runs the present side; discarded below.
-                    dummy = np.zeros(shape_xyz, dtype=bool)
-                    dx, dy, dz = (min(3, s) for s in shape_xyz)
-                    dummy[:dx, :dy, :dz] = True
-                    k_masks_xyz[kname] = dummy
+            if precomputed_sides is not None:
+                sides, gen_warnings = precomputed_sides, list(precomputed_warnings)
+            else:
+                affine_ras = _ras_affine_xyz_for_volume(labelmap_volume)
+                shape_xyz = (
+                    int(labelmap_volume.shape_zyx[2]),
+                    int(labelmap_volume.shape_zyx[1]),
+                    int(labelmap_volume.shape_zyx[0]),
+                )
+                k_masks_xyz: dict[str, np.ndarray] = {}
+                for kname, has_side in (("kidney_right", has_right), ("kidney_left", has_left)):
+                    if has_side:
+                        k_masks_xyz[kname] = np.transpose(kidney_masks_zyx[kname], (2, 1, 0))
+                    else:
+                        # Non-degenerate local dummy solely so unmodified generate() runs the present side; discarded below.
+                        dummy = np.zeros(shape_xyz, dtype=bool)
+                        dx, dy, dz = (min(3, s) for s in shape_xyz)
+                        dummy[:dx, :dy, :dz] = True
+                        k_masks_xyz[kname] = dummy
 
-            stones_for_gen = [
-                {
-                    "id": st["id"],
-                    "parent_kidney": st["measurements"].get("parent_kidney") or "kidney_left",
-                    "centroid_mm": st["measurements"]["centroid_mm"],
-                    "volume_mm3": st["measurements"]["volume_mm3"],
-                }
-                for st in structures_list
-                if st.get("type") == "stone"
-            ]
-            sides, gen_warnings = m2_generic_cs.generate(k_masks_xyz, stones_for_gen, affine_ras, shape_xyz)
+                stones_for_gen = [
+                    {
+                        "id": st["id"],
+                        "parent_kidney": st["measurements"].get("parent_kidney") or "kidney_left",
+                        "centroid_mm": st["measurements"]["centroid_mm"],
+                        "volume_mm3": st["measurements"]["volume_mm3"],
+                    }
+                    for st in structures_list
+                    if st.get("type") == "stone"
+                ]
+                sides, gen_warnings = m2_generic_cs.generate(k_masks_xyz, stones_for_gen, affine_ras, shape_xyz)
 
             kept_warnings: list[str] = []
             for kname, has_side in (("kidney_right", has_right), ("kidney_left", has_left)):
                 side_label = kname.split("_")[1]
                 if not has_side:
                     sides.pop(side_label, None)
+
+            if chosen_stone_target is not None and chosen_stone_target[0] in sides:
+                tgt_side, tgt_calyx, tgt_max_d_mm = chosen_stone_target
+                tgt_calyx_id = f"calyx_{tgt_calyx}_{tgt_side}"
+                stone_entry = next(st for st in structures_list if st.get("id") == "stone_001")
+                sc_ras = np.asarray(stone_entry["measurements"]["centroid_mm"], dtype=float)
+                vol_mm3 = float(stone_entry["measurements"]["volume_mm3"])
+                s_calyces = sides[tgt_side]["calyces"]
+                for ci, cdict in enumerate(s_calyces):
+                    if cdict["id"] != tgt_calyx_id:
+                        cdict["target_stone"] = None
+                        cdict["ends"] = {}
+                        continue
+                    ureter = sides[tgt_side]["ureter"]
+                    hub_idx = int(cdict["parent"]["index"]) if cdict.get("parent") else len(ureter["points_m"]) - 1
+                    hub_ras = glb_m_to_ras_mm(np.array([ureter["points_m"][hub_idx]], dtype=float))[0]
+                    dvec = sc_ras - hub_ras
+                    ctrl_c = [hub_ras, hub_ras + 0.35 * dvec, hub_ras + 0.70 * dvec, sc_ras]
+                    pts_c = m2_centerline.resample_polyline(ctrl_c, spacing_mm=1.0)
+                    r_tip = max(
+                        m2_generic_cs.R_TIP,
+                        (3.0 * vol_mm3 / (4.0 * np.pi)) ** (1.0 / 3.0) + 1.0,
+                        0.5 * tgt_max_d_mm + 0.8,
+                    )
+                    arc_c = m2_centerline.arclength_mm(pts_c)
+                    r_c = np.interp(arc_c / max(arc_c[-1], 1e-9), [0.0, 0.35, 1.0], [m2_generic_cs.R_HUB, m2_generic_cs.R_NECK, r_tip])
+                    s_calyces[ci] = m2_centerline.make_path(
+                        tgt_calyx_id,
+                        "calyx",
+                        tgt_side,
+                        pts_c,
+                        r_c,
+                        "generic_supplement",
+                        "placeholder_not_measured",
+                        "pelvis_to_tip",
+                        parent=cdict.get("parent"),
+                        target_stone="stone_001",
+                        ends={"tip": {"contains_stone": "stone_001"}},
+                        notes="Generic placeholder branch truncated at stone_001 centre. Tip radius widened to hold the stone.",
+                    )
+
             for w in gen_warnings:
                 if (not has_right and w.startswith("kidney_right")) or (not has_left and w.startswith("kidney_left")):
                     continue
@@ -701,6 +821,8 @@ def build_patient_model_package(
     smoothing_iters: int = 10,
     decimate_ratio: float = 0.5,
     min_component_voxels: int = 5,
+    stone_calyx: str = "auto",
+    stone_seed: int | None = None,
     dataset_label: str = "KiTS23 case_00064 (public de-identified, demo only)",
 ) -> dict[str, Any]:
     """Create a Contract 2/3 glTF ``patient_model/`` package from aligned Volumes or CT/mask file paths.
@@ -728,6 +850,8 @@ def build_patient_model_package(
             smoothing_iters=smoothing_iters,
             decimate_ratio=decimate_ratio,
             min_component_voxels=min_component_voxels,
+            stone_calyx=stone_calyx,
+            stone_seed=stone_seed,
         )
 
     ct_src = Path(ct_path)
@@ -755,6 +879,8 @@ def build_patient_model_package(
         smoothing_iters=smoothing_iters,
         decimate_ratio=decimate_ratio,
         min_component_voxels=min_component_voxels,
+        stone_calyx=stone_calyx,
+        stone_seed=stone_seed,
         notices=notices,
         source_volume_file=ct_src.name,
         source_dataset_case="KiTS23 case_00064 (public, de-identified, demonstration only)"

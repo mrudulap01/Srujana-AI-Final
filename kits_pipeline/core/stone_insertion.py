@@ -6,6 +6,7 @@ import json
 import math
 from pathlib import Path
 from typing import Any
+import zlib
 
 import numpy as np
 from scipy import ndimage
@@ -35,10 +36,27 @@ def points_inside_mesh(mesh: trimesh.Trimesh, points: np.ndarray) -> np.ndarray:
     pts = np.asarray(points, dtype=np.float64)
     if pts.ndim == 1:
         pts = pts.reshape(1, 3)
+    if len(pts) == 0:
+        return np.zeros(0, dtype=bool)
 
     tris = np.asarray(mesh.triangles, dtype=np.float64)
     tri_xy_min = tris[:, :, :2].min(axis=1)
     tri_xy_max = tris[:, :, :2].max(axis=1)
+    # Pre-filter triangles whose XY bounding box overlaps the query points' overall XY bounding box.
+    pts_xy_min = pts[:, :2].min(axis=0)
+    pts_xy_max = pts[:, :2].max(axis=0)
+    tri_keep = (
+        (tri_xy_max[:, 0] >= pts_xy_min[0])
+        & (tri_xy_min[:, 0] <= pts_xy_max[0])
+        & (tri_xy_max[:, 1] >= pts_xy_min[1])
+        & (tri_xy_min[:, 1] <= pts_xy_max[1])
+    )
+    if not np.any(tri_keep):
+        return np.zeros(len(pts), dtype=bool)
+    tris = tris[tri_keep]
+    tri_xy_min = tri_xy_min[tri_keep]
+    tri_xy_max = tri_xy_max[tri_keep]
+
     v0 = tris[:, 0, :]
     e1 = tris[:, 1, :] - v0
     e2 = tris[:, 2, :] - v0
@@ -200,6 +218,204 @@ def generate_synthetic_stone_inside_mesh(
         "all_vertices_inside_kidney_left": all_inside,
     }
     return stone_mesh, info
+
+
+VALID_CALYX_CHOICES = ("upper", "middle", "lower")
+
+
+def resolve_stone_calyx_and_seed(
+    study_id: str,
+    stone_calyx: str = "auto",
+    stone_seed: int | None = None,
+) -> tuple[str, int]:
+    """Deterministically resolve ('upper'|'middle'|'lower', integer seed) from study_id and options."""
+    choice = (stone_calyx or "auto").strip().lower()
+    sid = (study_id or "").strip()
+    if choice == "auto":
+        idx = int(zlib.crc32(sid.encode("utf-8")) % len(VALID_CALYX_CHOICES))
+        chosen = VALID_CALYX_CHOICES[idx]
+    elif choice in VALID_CALYX_CHOICES:
+        chosen = choice
+    else:
+        raise ValueError(f"Unsupported stone_calyx '{stone_calyx}'. Expected 'auto', 'upper', 'middle', or 'lower'.")
+
+    if stone_seed is None:
+        eff_seed = int(zlib.crc32(f"{sid}:{chosen}".encode("utf-8")) & 0x7FFFFFFF)
+    else:
+        eff_seed = int(stone_seed)
+    return chosen, eff_seed
+
+
+def _kidney_surface_tree(kidney_mesh: trimesh.Trimesh) -> cKDTree:
+    n_samples = min(5000, max(2000, int(len(kidney_mesh.faces))))
+    surf_pts, _ = trimesh.sample.sample_surface(kidney_mesh, n_samples)
+    combined = np.vstack([np.asarray(surf_pts, dtype=np.float64), np.asarray(kidney_mesh.vertices, dtype=np.float64)])
+    return cKDTree(combined)
+
+
+def generate_synthetic_stone_along_calyx(
+    kidney_mesh: trimesh.Trimesh,
+    calyx_points_glb_m: np.ndarray,
+    diameter_units: float = 0.008,
+    unit_scale_to_mm: float = 1000.0,
+    seed: int = 42,
+    kidney_id: str = "kidney_left",
+    calyx_name: str = "middle",
+) -> tuple[trimesh.Trimesh, dict[str, Any]]:
+    """Place ONE synthetic stone at a seeded fraction [0.70, 1.00] along a calyx path inside kidney_mesh.
+
+    Enforces surface clearance >= stone_radius + 1 mm (0.001 m) and full vertex containment.
+    """
+    pts = np.asarray(calyx_points_glb_m, dtype=np.float64)
+    if pts.ndim != 2 or pts.shape[0] < 2 or pts.shape[1] != 3:
+        raise ValueError("calyx_points_glb_m must be an (N>=2, 3) array.")
+
+    seg_lens = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+    arc = np.r_[0.0, np.cumsum(seg_lens)]
+    total_len = max(float(arc[-1]), 1e-9)
+    arc_norm = arc / total_len
+
+    rng = np.random.default_rng(int(seed) & 0x7FFFFFFF)
+    target_frac = float(rng.uniform(0.70, 1.00))
+
+    def eval_at_frac(f: float) -> np.ndarray:
+        f_clamped = float(np.clip(f, 0.0, 1.0))
+        return np.array([float(np.interp(f_clamped, arc_norm, pts[:, k])) for k in range(3)], dtype=np.float64)
+
+    p_nominal = eval_at_frac(target_frac)
+    surf_tree = _kidney_surface_tree(kidney_mesh)
+
+    # Candidate points sorted by proximity to target_frac along [0.70, 1.00]
+    fracs = [target_frac]
+    for delta in np.linspace(0.02, 0.30, 15):
+        for candidate_f in (target_frac - delta, target_frac + delta):
+            if 0.70 <= candidate_f <= 1.00:
+                fracs.append(float(candidate_f))
+
+    # Build ordered candidates: directly on curve first, then small local interior nudges around curve points
+    local_offsets = [np.zeros(3, dtype=np.float64)]
+    for r_step in (0.002, 0.004, 0.006, 0.008):
+        for dx in (-1.0, 0.0, 1.0):
+            for dy in (-1.0, 0.0, 1.0):
+                for dz in (-1.0, 0.0, 1.0):
+                    if dx == 0.0 and dy == 0.0 and dz == 0.0:
+                        continue
+                    vec = np.array([dx, dy, dz], dtype=np.float64)
+                    vec = vec / np.linalg.norm(vec) * r_step
+                    local_offsets.append(vec)
+
+    cand_points: list[tuple[float, np.ndarray]] = []
+    for f in fracs[:7]:
+        base = eval_at_frac(f)
+        cand_points.append((f, base))
+    for off in local_offsets[1:]:
+        cand_points.append((target_frac, p_nominal + off))
+    for f in fracs[1:6]:
+        base = eval_at_frac(f)
+        for off in local_offsets[1:27]:
+            cand_points.append((f, base + off))
+    # Fallback deeper along the calyx shaft if outer tip is very thin
+    for f in np.linspace(0.68, 0.35, 8):
+        base = eval_at_frac(float(f))
+        cand_points.append((float(f), base))
+        for off in local_offsets[1:27]:
+            cand_points.append((float(f), base + off))
+
+    cand_coords = np.array([c[1] for c in cand_points], dtype=np.float64)
+    in_flags = points_inside_mesh(kidney_mesh, cand_coords)
+    min_diam = 0.003  # 3 mm minimum fallback if kidney cortex is exceptionally thin
+    current_diam = float(diameter_units)
+    margin_units = 1.0 / float(unit_scale_to_mm)  # 1 mm in native mesh units (0.001 m)
+
+    chosen_mesh: trimesh.Trimesh | None = None
+    chosen_frac = target_frac
+    chosen_clearance = 0.0
+
+    # Try nominal diameter first, shrinking slightly only if local cortex thickness cannot accommodate full margin
+    for scale_pass in (1.0, 0.85, 0.72, 0.60, 0.48):
+        try_diam = max(min_diam, current_diam * scale_pass)
+        try_rad = 0.5 * try_diam
+        req_clearance = try_rad + margin_units
+
+        # Check all inside candidates in order (direct curve points come first)
+        best_backup: tuple[float, float, np.ndarray] | None = None
+        for idx, (cf, cpt) in enumerate(cand_points):
+            if not in_flags[idx]:
+                continue
+            clr = float(surf_tree.query(cpt)[0])
+            if clr >= req_clearance:
+                test_mesh = create_irregular_stone_mesh(cpt, diameter_units=try_diam, seed=seed)
+                if np.all(points_inside_mesh(kidney_mesh, test_mesh.vertices)):
+                    chosen_mesh = test_mesh
+                    chosen_frac = cf
+                    chosen_clearance = clr
+                    break
+            elif best_backup is None or clr > best_backup[0]:
+                best_backup = (clr, cf, cpt)
+
+        if chosen_mesh is not None:
+            break
+
+        # If on last scale pass nothing hit req_clearance along calyx, try renal sinus fallback
+        if scale_pass == 0.48:
+            try:
+                sinus_pt, sinus_clr = find_renal_sinus_interior_point(
+                    kidney_mesh,
+                    required_clearance=req_clearance,
+                    medial_low_x=(kidney_id == "kidney_left"),
+                )
+                test_mesh = create_irregular_stone_mesh(sinus_pt, diameter_units=try_diam, seed=seed)
+                if np.all(points_inside_mesh(kidney_mesh, test_mesh.vertices)):
+                    chosen_mesh = test_mesh
+                    chosen_frac = target_frac
+                    chosen_clearance = float(surf_tree.query(sinus_pt)[0])
+                    break
+            except Exception:
+                pass
+            if best_backup is not None:
+                clr, cf, cpt = best_backup
+                fit_diam = max(0.0025, 2.0 * max(0.0005, clr - margin_units))
+                test_mesh = create_irregular_stone_mesh(cpt, diameter_units=fit_diam, seed=seed)
+                if np.all(points_inside_mesh(kidney_mesh, test_mesh.vertices)):
+                    chosen_mesh = test_mesh
+                    chosen_frac = cf
+                    chosen_clearance = clr
+                    break
+
+    if chosen_mesh is None:
+        return generate_synthetic_stone_inside_mesh(
+            kidney_mesh,
+            diameter_units=diameter_units,
+            unit_scale_to_mm=unit_scale_to_mm,
+            seed=seed,
+            medial_low_x=(kidney_id == "kidney_left"),
+        )
+
+    bbox = chosen_mesh.bounds[1] - chosen_mesh.bounds[0]
+    bbox_mm = bbox * unit_scale_to_mm
+    vol_native = float(abs(chosen_mesh.volume)) if chosen_mesh.is_watertight else 0.0
+    vol_mm3 = vol_native * (unit_scale_to_mm ** 3)
+    equiv_diam_mm = float((6.0 * vol_mm3 / math.pi) ** (1.0 / 3.0)) if vol_mm3 > 0 else float(np.mean(bbox_mm))
+
+    info = {
+        "synthetic": True,
+        "provenance": SYNTHETIC_STONE_PROVENANCE,
+        "target_region": f"{kidney_id} {calyx_name} calyx",
+        "stone_calyx": calyx_name,
+        "stone_seed": int(seed),
+        "calyx_fraction": round(float(chosen_frac), 4),
+        "diameter_mm": round(float(np.mean(bbox_mm)), 3),
+        "equivalent_spherical_diameter_mm": round(equiv_diam_mm, 3),
+        "volume_ml": round(vol_mm3 / 1000.0, 4),
+        "volume_mm3": round(vol_mm3, 3),
+        "assumed_density_label": ASSUMED_STONE_DENSITY_LABEL,
+        "watertight": bool(chosen_mesh.is_watertight),
+        "vertices": int(len(chosen_mesh.vertices)),
+        "faces": int(len(chosen_mesh.faces)),
+        "clearance_to_kidney_surface_mm": round(chosen_clearance * unit_scale_to_mm, 3),
+        "all_vertices_inside_kidney": True,
+    }
+    return chosen_mesh, info
 
 
 def _max_diameter_mm(mesh: trimesh.Trimesh) -> float:

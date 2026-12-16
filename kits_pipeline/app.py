@@ -1254,6 +1254,25 @@ def _render_simulator_link_tab(
     )
     st.caption("Placeholder anatomy, NOT from the CT")
 
+    sc1, sc2 = st.columns(2)
+    with sc1:
+        sim_stone_calyx_label = st.selectbox(
+            "Stone location",
+            options=["Auto", "Upper", "Middle", "Lower"],
+            index=0,
+            key="sim_stone_calyx",
+            disabled=not sim_insert_stone,
+            help="Target calyx for synthetic stone placement (Auto picks deterministically from Study ID).",
+        )
+    with sc2:
+        sim_stone_seed_raw = st.text_input(
+            "Stone seed (optional)",
+            value="",
+            key="sim_stone_seed",
+            disabled=not sim_insert_stone,
+            placeholder="Auto from Study ID",
+        )
+
     radiology_report_text: str | None = None
     if SHOW_RADIOLOGY_REPORT_UI:
         st.markdown("**Radiology report (optional)**")
@@ -1304,12 +1323,22 @@ def _render_simulator_link_tab(
         ok_p, err_p = validate_patient_id(patient_id)
         ok_s, err_s = validate_study_id(study_id)
         chosen_provenance = PROVENANCE_SELECT_OPTIONS.get(provenance_choice)
+        parsed_stone_seed: int | None = None
+        seed_parse_err: str | None = None
+        seed_text = (sim_stone_seed_raw or "").strip()
+        if seed_text:
+            try:
+                parsed_stone_seed = int(seed_text)
+            except ValueError:
+                seed_parse_err = "Stone seed must be a valid integer (or leave blank for Auto)."
         if not ok_p:
             st.error(err_p)
         elif not ok_s:
             st.error(err_s)
         elif chosen_provenance is None:
             st.error("Select the mask provenance explicitly before publishing.")
+        elif seed_parse_err:
+            st.error(seed_parse_err)
         elif volume is None:
             st.error("Load a CT volume before publishing.")
         else:
@@ -1352,6 +1381,8 @@ def _render_simulator_link_tab(
                             add_generic_centerlines=bool(sim_add_centerlines),
                             smoothing_iters=int(ui_opts["smoothing_iters"]),
                             decimate_ratio=float(ui_opts["decimate_ratio"]),
+                            stone_calyx=sim_stone_calyx_label.lower(),
+                            stone_seed=parsed_stone_seed,
                         )
                         for notice in pkg["metadata"].get("alignment_notices", []):
                             if "centerlines skipped" in notice.lower() or "outside the kidney mask" in notice.lower():
