@@ -12,11 +12,14 @@ using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
 using SurgiTwin.Surgical;
+using SurgiTwin.Visualization;
 using TMPro;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -196,12 +199,135 @@ namespace SurgiTwin.EditorTools
                 EditorUtility.SetDirty(pkgAnatomy);
             }
 
-            // 6-7. Run PolishUi layout pass, then hide legacy floating panels and build L1 Hamburger UI.
+            // 6-7. Run PolishUi layout pass, hide legacy clutter, build L1 Hamburger UI, and wire L5 realism lighting + Volume.
             SurgiTwinBuildMenu.PolishSurgicalEnvironmentLayout(scene, canvas);
             EnsureSurgicalHudAndControls(scene, canvas, pkgAnatomy);
+            EnsureRealismLightingAndPostFx(scene);
 
             // 8. One Debug.Log line per check + UI overlap validation across resolutions in Closed & Open states.
             EmitIntegrationCheckLogs(scene, canvas, pkgAnatomy, fragMgr, scope, laser, bridge, basket, rig, recorder);
+        }
+
+        private const string RealismVolumePath = "Assets/Settings/SurgiTwinRealismVolume.asset";
+
+        private static void EnsureRealismLightingAndPostFx(Scene scene)
+        {
+            // Dark neutral background (#141821) + post-processing on Main Camera
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                mainCam.clearFlags = CameraClearFlags.SolidColor;
+                mainCam.backgroundColor = new Color(0.078f, 0.094f, 0.129f, 1f);
+                UniversalAdditionalCameraData uac = mainCam.GetComponent<UniversalAdditionalCameraData>();
+                if (uac == null) uac = mainCam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+                uac.renderPostProcessing = true;
+                EditorUtility.SetDirty(mainCam);
+                EditorUtility.SetDirty(uac);
+            }
+
+            // 3-light studio setup (Key, Fill, Rim)
+            GameObject keyGo = FindRootByName(scene, "KeyLight");
+            if (keyGo == null) keyGo = FindRootByName(scene, "Directional Light");
+            if (keyGo == null)
+            {
+                keyGo = new GameObject("KeyLight");
+                SceneManager.MoveGameObjectToScene(keyGo, scene);
+            }
+            keyGo.name = "KeyLight";
+            ConfigureDirectionalLight(keyGo, Quaternion.Euler(42f, -35f, 0f), new Color(1.0f, 0.97f, 0.93f), 0.95f, LightShadows.Soft);
+
+            GameObject fillGo = FindRootByName(scene, "FillLight");
+            if (fillGo == null)
+            {
+                fillGo = new GameObject("FillLight");
+                SceneManager.MoveGameObjectToScene(fillGo, scene);
+            }
+            ConfigureDirectionalLight(fillGo, Quaternion.Euler(-20f, 125f, 0f), new Color(0.75f, 0.84f, 0.96f), 0.38f, LightShadows.None);
+
+            GameObject rimGo = FindRootByName(scene, "RimLight");
+            if (rimGo == null)
+            {
+                rimGo = new GameObject("RimLight");
+                SceneManager.MoveGameObjectToScene(rimGo, scene);
+            }
+            ConfigureDirectionalLight(rimGo, Quaternion.Euler(22f, 165f, 0f), new Color(0.98f, 0.88f, 0.82f), 0.58f, LightShadows.None);
+
+            // Global URP Volume with Bloom, Vignette, and ACES Tonemapping
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(RealismVolumePath);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, RealismVolumePath);
+
+                Bloom bloom = profile.Add<Bloom>(true);
+                bloom.threshold.overrideState = true; bloom.threshold.value = 1.05f;
+                bloom.intensity.overrideState = true; bloom.intensity.value = 0.22f;
+                bloom.scatter.overrideState = true; bloom.scatter.value = 0.55f;
+
+                Vignette vig = profile.Add<Vignette>(true);
+                vig.intensity.overrideState = true; vig.intensity.value = 0.18f;
+                vig.smoothness.overrideState = true; vig.smoothness.value = 0.35f;
+
+                Tonemapping tm = profile.Add<Tonemapping>(true);
+                tm.mode.overrideState = true; tm.mode.value = TonemappingMode.ACES;
+
+                AssetDatabase.AddObjectToAsset(bloom, profile);
+                AssetDatabase.AddObjectToAsset(vig, profile);
+                AssetDatabase.AddObjectToAsset(tm, profile);
+                EditorUtility.SetDirty(profile);
+                AssetDatabase.SaveAssets();
+            }
+
+            GameObject volGo = FindRootByName(scene, "SurgiTwinPostVolume");
+            if (volGo == null)
+            {
+                volGo = new GameObject("SurgiTwinPostVolume");
+                SceneManager.MoveGameObjectToScene(volGo, scene);
+            }
+            Volume vol = volGo.GetComponent<Volume>();
+            if (vol == null) vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.priority = 1f;
+            vol.sharedProfile = profile;
+            EditorUtility.SetDirty(vol);
+
+            // Wire StructureAppearance -> SimulationControlPanel
+            StructureAppearance appearance = FindInScene<StructureAppearance>(scene);
+            SimulationControlPanel panel = FindInScene<SimulationControlPanel>(scene);
+            if (appearance != null)
+            {
+                appearance.smoothDisplayMeshes = true;
+                var appSo = new SerializedObject(appearance);
+                if (panel != null)
+                {
+                    SerializedProperty cpProp = appSo.FindProperty("controlPanel");
+                    if (cpProp != null) cpProp.objectReferenceValue = panel;
+                }
+                appSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(appearance);
+            }
+        }
+
+        private static GameObject FindRootByName(Scene scene, string exactName)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (string.Equals(root.name, exactName, StringComparison.Ordinal)) return root;
+            }
+            return null;
+        }
+
+        private static void ConfigureDirectionalLight(GameObject go, Quaternion rot, Color col, float intensity, LightShadows shadows)
+        {
+            go.transform.rotation = rot;
+            Light l = go.GetComponent<Light>();
+            if (l == null) l = go.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.color = col;
+            l.intensity = intensity;
+            l.shadows = shadows;
+            EditorUtility.SetDirty(go.transform);
+            EditorUtility.SetDirty(l);
         }
 
         [MenuItem("SurgiTwin/Apply All Scene Setup")]

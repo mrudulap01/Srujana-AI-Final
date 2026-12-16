@@ -94,6 +94,39 @@ namespace SurgiTwin.Tests.EditMode
             Assert.That(relErrPct, Is.LessThanOrEqualTo(10.0), "Smooth mesh volume must stay within 10% of voxel volume.");
         }
 
+        [Test]
+        public void TaubinDisplaySmoother_SmoothsDisplayMeshUnder300MsWithZeroNaN()
+        {
+            var smootherType = System.Type.GetType("SurgiTwin.Visualization.TaubinDisplaySmoother, Assembly-CSharp");
+            Assert.NotNull(smootherType, "TaubinDisplaySmoother type not found in Assembly-CSharp.");
+
+            Mesh sphere = MakeSphereMesh(0.05f);
+            VoxelGrid grid = VoxelGrid.Voxelize(sphere, 24, 0f, out HashSet<int> filled);
+            Mesh src = grid.BuildSmoothMesh(filled, Vector3.zero, "TaubinInput");
+            cleanup.Add(src);
+            int origVertCount = src.vertexCount;
+
+            var createMethod = smootherType.GetMethod("CreateSmoothedDisplayMesh");
+            Assert.NotNull(createMethod);
+
+            var sw = Stopwatch.StartNew();
+            var smoothed = (Mesh)createMethod.Invoke(null, new object[] { src, 0.5f, -0.53f, 15 });
+            sw.Stop();
+            cleanup.Add(smoothed);
+
+            Debug.Log($"[L5TaubinBench] verts={smoothed.vertexCount} timeMs={sw.Elapsed.TotalMilliseconds:F2}");
+            Assert.AreEqual(origVertCount, smoothed.vertexCount, "Original source mesh vertex count preserved.");
+            Assert.Less(sw.Elapsed.TotalMilliseconds, 300.0, "Taubin display smoothing must stay under 300 ms.");
+
+            Vector3[] verts = smoothed.vertices;
+            Vector3[] norms = smoothed.normals;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Assert.IsFalse(float.IsNaN(verts[i].x) || float.IsNaN(verts[i].y) || float.IsNaN(verts[i].z));
+                Assert.IsFalse(float.IsNaN(norms[i].x) || float.IsNaN(norms[i].y) || float.IsNaN(norms[i].z));
+            }
+        }
+
         private static void AddEdge(Dictionary<long, int> counts, int u, int v)
         {
             long key = ((long)u << 32) | (uint)v;

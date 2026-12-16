@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace SurgiTwin.Surgical
@@ -379,6 +380,9 @@ namespace SurgiTwin.Surgical
             endoscopeCamera.depth = mainCamera != null ? mainCamera.depth - 1f : -1f;
             endoscopeCamera.clearFlags = CameraClearFlags.SolidColor;
             endoscopeCamera.backgroundColor = new Color(0.02f, 0.01f, 0.015f, 1f);
+            UniversalAdditionalCameraData uac = camGo.GetComponent<UniversalAdditionalCameraData>();
+            if (uac == null) uac = camGo.AddComponent<UniversalAdditionalCameraData>();
+            uac.renderPostProcessing = true;
 
             int lightMask = LayerMask.GetMask("Anatomy", "Stone", "Fragment");
             if (lightMask == 0)

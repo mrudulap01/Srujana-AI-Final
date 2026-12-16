@@ -1,0 +1,193 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using SurgiTwin.Simulation.Instruments;
+using SurgiTwin.Simulation.Laser;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace SurgiTwin.Tests.PlayMode
+{
+    public class L1L5UiAndRealismTests
+    {
+        private readonly List<InputDevice> disabledKeyboards = new List<InputDevice>();
+        private readonly List<InputDevice> disabledMice = new List<InputDevice>();
+        private Keyboard virtualKb;
+        private Mouse virtualMouse;
+        private InputSettings.BackgroundBehavior prevBg;
+        private bool prevRunInBg;
+#if UNITY_EDITOR
+        private InputSettings.EditorInputBehaviorInPlayMode prevEditorInput;
+#endif
+
+        [SetUp]
+        public void SetUp()
+        {
+            prevRunInBg = Application.runInBackground;
+            Application.runInBackground = true;
+            prevBg = InputSystem.settings.backgroundBehavior;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            prevEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            foreach (InputDevice dev in InputSystem.devices)
+            {
+                if (dev is Keyboard kb && kb.enabled)
+                {
+                    InputSystem.DisableDevice(kb);
+                    disabledKeyboards.Add(kb);
+                }
+                else if (dev is Mouse ms && ms.enabled)
+                {
+                    InputSystem.DisableDevice(ms);
+                    disabledMice.Add(ms);
+                }
+            }
+            virtualKb = InputSystem.AddDevice<Keyboard>("L1UiTestKb");
+            virtualKb.MakeCurrent();
+            virtualMouse = InputSystem.AddDevice<Mouse>("L1UiTestMouse");
+            virtualMouse.MakeCurrent();
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (virtualKb != null && virtualKb.added)
+            {
+                InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+                InputSystem.RemoveDevice(virtualKb);
+            }
+            if (virtualMouse != null && virtualMouse.added)
+            {
+                InputSystem.QueueStateEvent(virtualMouse, new MouseState());
+                InputSystem.RemoveDevice(virtualMouse);
+            }
+            foreach (InputDevice dev in disabledKeyboards)
+            {
+                if (dev != null && dev.added) InputSystem.EnableDevice(dev);
+            }
+            foreach (InputDevice dev in disabledMice)
+            {
+                if (dev != null && dev.added) InputSystem.EnableDevice(dev);
+            }
+            disabledKeyboards.Clear();
+            disabledMice.Clear();
+            InputSystem.settings.backgroundBehavior = prevBg;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode = prevEditorInput;
+#endif
+            Application.runInBackground = prevRunInBg;
+        }
+
+        private IEnumerator WaitForSceneReady()
+        {
+            var op = SceneManager.LoadSceneAsync("SurgicalEnvironment", LoadSceneMode.Single);
+            while (!op.isDone) yield return null;
+            float timeout = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < timeout)
+            {
+                var sc = Object.FindFirstObjectByType<ScopeController>();
+                if (sc != null && sc.path != null && sc.path.IsValid) break;
+                yield return null;
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HamburgerMenu_OpenCloseWithP_KeepsScopeKeysWorking()
+        {
+            yield return WaitForSceneReady();
+
+            Type panelType = Type.GetType("SurgiTwin.Surgical.SimulationControlPanel, Assembly-CSharp");
+            Assert.NotNull(panelType, "SimulationControlPanel type not found.");
+            object panel = Object.FindFirstObjectByType(panelType, FindObjectsInactive.Include);
+            Assert.NotNull(panel, "SimulationControlPanel instance missing in SurgicalEnvironment.");
+
+            PropertyInfo isOpenProp = panelType.GetProperty("IsDrawerOpen");
+            Assert.IsFalse((bool)isOpenProp.GetValue(panel), "Hamburger drawer must start closed by default.");
+
+            // Press P to open drawer
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.P));
+            yield return null;
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+            yield return null;
+            Assert.IsTrue((bool)isOpenProp.GetValue(panel), "Pressing P should open hamburger drawer.");
+
+            // Drive scope forward with W while drawer is OPEN
+            ScopeController scope = Object.FindFirstObjectByType<ScopeController>();
+            Assert.NotNull(scope);
+            float dBefore = scope.Depth;
+            float end = Time.realtimeSinceStartup + 0.45f;
+            while (Time.realtimeSinceStartup < end)
+            {
+                InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.W));
+                yield return null;
+            }
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+            yield return null;
+            Assert.Greater(scope.Depth, dBefore + 0.002f, "W key must still advance scope while drawer is open.");
+
+            // Press P again to close drawer
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState(Key.P));
+            yield return null;
+            InputSystem.QueueStateEvent(virtualKb, new KeyboardState());
+            yield return null;
+            Assert.IsFalse((bool)isOpenProp.GetValue(panel), "Pressing P again should close hamburger drawer.");
+        }
+
+        [UnityTest]
+        public IEnumerator EndoscopeWindow_DragResizeClampsAndDoesNotFireLaser()
+        {
+            yield return WaitForSceneReady();
+
+            Type rigType = Type.GetType("SurgiTwin.Surgical.EndoscopeCameraRig, Assembly-CSharp");
+            Assert.NotNull(rigType, "EndoscopeCameraRig type not found.");
+            object rig = Object.FindFirstObjectByType(rigType, FindObjectsInactive.Include);
+            Assert.NotNull(rig, "EndoscopeCameraRig missing in SurgicalEnvironment.");
+
+            LaserMachine laser = Object.FindFirstObjectByType<LaserMachine>();
+            Assert.NotNull(laser, "LaserMachine missing in SurgicalEnvironment.");
+            laser.SetReady(true);
+            int pulsesBefore = laser.TotalPulses;
+
+            MethodInfo beginDrag = rigType.GetMethod("BeginWindowDrag");
+            MethodInfo dragResize = rigType.GetMethod("DragWindowResize");
+            MethodInfo endDrag = rigType.GetMethod("EndWindowDrag");
+            MethodInfo resetWin = rigType.GetMethod("ResetWindow");
+            PropertyInfo panelRectProp = rigType.GetProperty("PreviewPanelRect");
+            PropertyInfo busyProp = rigType.GetProperty("IsPointerBusyOnWindow");
+
+            beginDrag.Invoke(rig, new object[] { true });
+            Assert.IsTrue((bool)busyProp.GetValue(null), "IsPointerBusyOnWindow must be true while resizing.");
+
+            // Simulate huge resize delta -> should clamp to <= 60% of Screen.height and >= 200 px
+            dragResize.Invoke(rig, new object[] { new Vector2(-3000f, 3000f) });
+
+            // Left-click mouse while dragging PiP -> must NOT fire laser
+            var pressedMouse = new MouseState { buttons = 1 };
+            InputSystem.QueueStateEvent(virtualMouse, pressedMouse);
+            yield return null;
+            InputSystem.QueueStateEvent(virtualMouse, new MouseState());
+            yield return null;
+            Assert.AreEqual(pulsesBefore, laser.TotalPulses, "Dragging/resizing PiP window must not fire the laser.");
+
+            endDrag.Invoke(rig, new object[] { true });
+            var rt = (RectTransform)panelRectProp.GetValue(rig);
+            Assert.NotNull(rt);
+            Assert.GreaterOrEqual(rt.sizeDelta.x, 199f);
+            float maxExpected = Mathf.Max(200f, Screen.height * 0.60f) + 2f;
+            Assert.LessOrEqual(rt.sizeDelta.x, maxExpected);
+
+            resetWin.Invoke(rig, null);
+        }
+    }
+}
