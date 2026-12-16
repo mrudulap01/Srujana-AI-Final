@@ -254,6 +254,7 @@ namespace SurgiTwin.Simulation.Fluid
             var main = ps.main;
             main.playOnAwake = false;
             main.loop = true;
+            main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.maxParticles = maxCap;
             main.startLifetime = startLifetime;

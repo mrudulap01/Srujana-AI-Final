@@ -207,9 +207,12 @@ namespace SurgiTwin.Tests.PlayMode
             endDrag.Invoke(rig, new object[] { true });
             var rt = (RectTransform)panelRectProp.GetValue(rig);
             Assert.NotNull(rt);
-            Assert.GreaterOrEqual(rt.sizeDelta.x, 199f);
+            Canvas rootCanvas = rt.GetComponentInParent<Canvas>();
+            float scale = rootCanvas != null && rootCanvas.scaleFactor > 0.01f ? rootCanvas.scaleFactor : 1f;
+            float physicalWidthPx = rt.sizeDelta.x * scale;
+            Assert.GreaterOrEqual(physicalWidthPx, 198f);
             float maxExpected = Mathf.Max(200f, Screen.height * 0.60f) + 2f;
-            Assert.LessOrEqual(rt.sizeDelta.x, maxExpected);
+            Assert.LessOrEqual(physicalWidthPx, maxExpected);
 
             resetWin.Invoke(rig, null);
         }

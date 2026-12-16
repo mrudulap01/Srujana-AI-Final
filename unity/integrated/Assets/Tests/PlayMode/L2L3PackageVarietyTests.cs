@@ -182,6 +182,7 @@ namespace SurgiTwin.Tests.PlayMode
                 Application.logMessageReceived += cb;
                 try { loader.Load(); }
                 finally { Application.logMessageReceived -= cb; }
+                yield return null;
 
                 Assert.IsEmpty(lumenWarnings, $"Stone outside lumen warning for calyx '{calyces[c]}': {string.Join("; ", lumenWarnings)}");
                 Assert.GreaterOrEqual(fm.Bodies.Count, 1, $"Stone not spawned for calyx '{calyces[c]}'.");
