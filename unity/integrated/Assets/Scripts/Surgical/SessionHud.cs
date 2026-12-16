@@ -18,7 +18,7 @@ namespace SurgiTwin.Surgical
     /// </summary>
     public class SessionHud : MonoBehaviour
     {
-        public const string ResearchDisclaimerText = "RESEARCH PROTOTYPE - NOT FOR CLINICAL USE";
+        public const string ResearchDisclaimerText = "RESEARCH PROTOTYPE - NOT FOR CLINICAL USE - illustrative rendering";
 
         [Header("Dependencies")]
         [SerializeField] private BackendClient backendClient;
@@ -65,6 +65,26 @@ namespace SurgiTwin.Surgical
             {
                 disclaimerText.text = ResearchDisclaimerText;
             }
+        }
+
+        public void BindUiTargets(TMP_Text statusChip, TMP_Text disclaimer, TMP_Text reportOut, Button endBtn, Button backBtn)
+        {
+            if (endAndReportButton != null) endAndReportButton.onClick.RemoveListener(OnEndSessionAndReportClicked);
+            if (backToPatientsButton != null) backToPatientsButton.onClick.RemoveListener(OnBackToPatientsClicked);
+
+            statusChipText = statusChip;
+            if (disclaimer != null)
+            {
+                disclaimerText = disclaimer;
+                disclaimerText.text = ResearchDisclaimerText;
+            }
+            reportOutputText = reportOut;
+            endAndReportButton = endBtn;
+            backToPatientsButton = backBtn;
+
+            if (endAndReportButton != null) endAndReportButton.onClick.AddListener(OnEndSessionAndReportClicked);
+            if (backToPatientsButton != null) backToPatientsButton.onClick.AddListener(OnBackToPatientsClicked);
+            RefreshStatusChip();
         }
 
         private void OnEnable()

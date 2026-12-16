@@ -35,6 +35,12 @@ namespace SurgiTwin.UI
             }
         }
 
+        public void BindBannerText(TMP_Text target)
+        {
+            bannerText = target;
+            RefreshBanner();
+        }
+
         private void HandlePackageFinished(bool success)
         {
             RefreshBanner();

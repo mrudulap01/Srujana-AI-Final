@@ -52,6 +52,12 @@ namespace SurgiTwin.UI
         /// <summary>
         /// Makes all registered structures visible (intended for binding to a UI Button).
         /// </summary>
+        public void BindContentRoot(RectTransform targetRoot)
+        {
+            contentRoot = targetRoot;
+            RebuildRows();
+        }
+
         public void ShowAllStructures()
         {
             if (registry != null)

@@ -607,7 +607,9 @@ namespace SurgiTwin.EditorTools
                 string n = tr.name;
                 if (n == "LaserSimControlPanel" || n == "SimulationInstrumentHudBar" ||
                     n == "ScopeControlsHint" || n == "SessionStatusChip" ||
-                    n == "ReportOutputText" || n == "ZoomInButton" || n == "ZoomOutButton")
+                    n == "ReportOutputText" || n == "ZoomInButton" || n == "ZoomOutButton" ||
+                    n == "HamburgerDrawer" || n == "HamburgerButton" ||
+                    n == "ToastBanner" || n == "FaintResearchDisclaimer")
                 {
                     return true;
                 }

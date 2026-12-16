@@ -1072,25 +1072,6 @@ namespace SurgiTwin.Surgical
                 }
             }
 
-            if (controlsHintText == null)
-            {
-                Transform existing = mainCanvas.transform.Find("ScopeControlsHint");
-                if (existing != null)
-                {
-                    controlsHintText = existing.GetComponentInChildren<TMP_Text>(true);
-                }
-                else
-                {
-                    controlsHintText = CreateOverlayBanner(
-                        mainCanvas.transform,
-                        "ScopeControlsHint",
-                        ControlsHintText,
-                        Color.white,
-                        new Vector2(0.188f, 0.015f),
-                        new Vector2(0.812f, 0.088f));
-                }
-            }
-
             if (controlsHintText != null)
             {
                 controlsHintText.text = ControlsHintText;

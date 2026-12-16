@@ -6,6 +6,7 @@ using SurgiTwin.Integration;
 using SurgiTwin.Patient;
 using SurgiTwin.Simulation.Accessories;
 using SurgiTwin.Simulation.Basket;
+using SurgiTwin.Simulation.Events;
 using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
@@ -151,6 +152,10 @@ namespace SurgiTwin.EditorTools
             pusher.ResolveDependencies();
             EditorUtility.SetDirty(pusher);
 
+            SessionRecorder localRecorder = scope.GetComponent<SessionRecorder>() ?? scope.gameObject.AddComponent<SessionRecorder>();
+            localRecorder.ResolveReferences();
+            EditorUtility.SetDirty(localRecorder);
+
             // 4. Wire EndoscopeCameraRig to Scope Tip & Camera.main.
             EndoscopeCameraRig rig = FindInScene<EndoscopeCameraRig>(scene);
             if (rig != null)
@@ -188,14 +193,11 @@ namespace SurgiTwin.EditorTools
                 EditorUtility.SetDirty(pkgAnatomy);
             }
 
-            // 6. Ensure non-overlapping SimulationInstrumentHudBar + ScopeControlsHint layout.
-            EnsureSurgicalHudAndControls(scene, canvas, pkgAnatomy);
-
-            // 7. Run PolishUi layout pass & enforce compact font on bottom telemetry/controls bars.
+            // 6-7. Run PolishUi layout pass, then hide legacy floating panels and build L1 Hamburger UI.
             SurgiTwinBuildMenu.PolishSurgicalEnvironmentLayout(scene, canvas);
             EnsureSurgicalHudAndControls(scene, canvas, pkgAnatomy);
 
-            // 8. One Debug.Log line per check + UI overlap validation at 1920x1080 and 1280x720.
+            // 8. One Debug.Log line per check + UI overlap validation across resolutions in Closed & Open states.
             EmitIntegrationCheckLogs(scene, canvas, pkgAnatomy, fragMgr, scope, laser, bridge, basket, rig, recorder);
         }
 
@@ -250,78 +252,34 @@ namespace SurgiTwin.EditorTools
 
         private static void EnsureSurgicalHudAndControls(Scene scene, Canvas canvas, PackageScopeAnatomy pkgAnatomy)
         {
-            // ScopeControlsHint: bottom-centre, clear of StructurePanel (X<=0.180) and EndoscopePreviewPanel (X>=0.823).
-            Transform hintTr = canvas.transform.Find("ScopeControlsHint");
-            if (hintTr != null)
+            // Deactivate legacy default-view panels/buttons so closed state stays minimal (components stay intact on canvas/scene)
+            string[] legacyToHide =
             {
-                var rt = hintTr.GetComponent<RectTransform>();
-                if (rt != null)
+                "BackButton", "ResetButton", "FocusButton", "ShowAllButton",
+                "ZoomInButton", "ZoomOutButton", "StructurePanel", "SyntheticBanner",
+                "GenericPlaceholderBanner", "ScopeControlsHint", "SimulationInstrumentHudBar",
+                "LaserSimToggleButton", "LaserSimControlPanel"
+            };
+            foreach (string n in legacyToHide)
+            {
+                Transform tr = canvas.transform.Find(n);
+                if (tr != null && tr.gameObject.activeSelf)
                 {
-                    rt.anchorMin = new Vector2(0.188f, 0.015f);
-                    rt.anchorMax = new Vector2(0.812f, 0.088f);
-                    rt.offsetMin = Vector2.zero;
-                    rt.offsetMax = Vector2.zero;
-                }
-                TMP_Text hintTmp = hintTr.GetComponentInChildren<TMP_Text>(true);
-                if (hintTmp != null)
-                {
-                    hintTmp.text = PackageScopeAnatomy.ControlsHintText;
-                    hintTmp.fontSize = 15f;
-                    hintTmp.enableAutoSizing = false;
-                    hintTmp.alignment = TextAlignmentOptions.Center;
-                    hintTmp.textWrappingMode = TextWrappingModes.Normal;
-                    hintTmp.overflowMode = TextOverflowModes.Ellipsis;
-                    hintTmp.raycastTarget = false;
+                    tr.gameObject.SetActive(false);
                 }
             }
 
-            // SimulationInstrumentHudBar: widened directly above ScopeControlsHint, clear of EndoscopePreviewPanel (X>=0.823).
-            Transform barTr = canvas.transform.Find("SimulationInstrumentHudBar");
-            GameObject barGo;
-            if (barTr == null)
+            Transform hudUi = canvas.transform.Find("SurgiTwinSessionHudUI");
+            if (hudUi != null)
             {
-                barGo = new GameObject("SimulationInstrumentHudBar", typeof(RectTransform), typeof(Image));
-                barGo.transform.SetParent(canvas.transform, false);
-                var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-                lblGo.transform.SetParent(barGo.transform, false);
-            }
-            else
-            {
-                barGo = barTr.gameObject;
-            }
-
-            var barRt = barGo.GetComponent<RectTransform>();
-            barRt.anchorMin = new Vector2(0.188f, 0.095f);
-            barRt.anchorMax = new Vector2(0.812f, 0.160f);
-            barRt.offsetMin = Vector2.zero;
-            barRt.offsetMax = Vector2.zero;
-
-            Image barBg = barGo.GetComponent<Image>();
-            barBg.color = new Color(0.039f, 0.067f, 0.157f, 0.88f);
-            barBg.raycastTarget = false;
-
-            TMP_Text barTmp = barGo.GetComponentInChildren<TMP_Text>(true);
-            if (barTmp != null)
-            {
-                var lblRt = barTmp.GetComponent<RectTransform>();
-                lblRt.anchorMin = Vector2.zero;
-                lblRt.anchorMax = Vector2.one;
-                lblRt.offsetMin = new Vector2(10f, 2f);
-                lblRt.offsetMax = new Vector2(-10f, -2f);
-                if (string.IsNullOrEmpty(barTmp.text))
+                foreach (string sub in new[] { "PersistentResearchDisclaimer", "SessionHudPanel" })
                 {
-                    barTmp.text = "Simulation: standby (loads with centerlines.json)";
+                    Transform st = hudUi.Find(sub);
+                    if (st != null && st.gameObject.activeSelf) st.gameObject.SetActive(false);
                 }
-                barTmp.fontSize = 15f;
-                barTmp.enableAutoSizing = false;
-                barTmp.fontStyle = FontStyles.Bold;
-                barTmp.color = SurgiTwinBuildMenu.ColorCyanAccent;
-                barTmp.alignment = TextAlignmentOptions.Center;
-                barTmp.textWrappingMode = TextWrappingModes.Normal;
-                barTmp.overflowMode = TextOverflowModes.Ellipsis;
-                barTmp.raycastTarget = false;
             }
 
+            // Disable old bottom SimulationInstrumentHud if attached on integrationRoot
             GameObject integrationRoot = null;
             foreach (GameObject go in scene.GetRootGameObjects())
             {
@@ -333,149 +291,252 @@ namespace SurgiTwin.EditorTools
             }
             if (integrationRoot != null)
             {
-                SimulationInstrumentHud hud = integrationRoot.GetComponent<SimulationInstrumentHud>()
-                    ?? integrationRoot.AddComponent<SimulationInstrumentHud>();
-                var hSo = new SerializedObject(hud);
-                hSo.FindProperty("statusLineText").objectReferenceValue = barTmp;
-                hSo.FindProperty("scopeAnatomy").objectReferenceValue = pkgAnatomy;
-                hSo.ApplyModifiedPropertiesWithoutUndo();
+                SimulationInstrumentHud oldHud = integrationRoot.GetComponent<SimulationInstrumentHud>();
+                if (oldHud != null)
+                {
+                    oldHud.enabled = false;
+                    EditorUtility.SetDirty(oldHud);
+                }
+            }
 
-                EnsureLaserSimControlPanel(canvas, integrationRoot, pkgAnatomy);
+            // Build L1 Faint Bottom-Centre Disclaimer ("RESEARCH PROTOTYPE - NOT FOR CLINICAL USE - illustrative rendering")
+            GameObject discGo = EnsureUiChild(canvas.transform, "FaintResearchDisclaimer", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var discRt = discGo.GetComponent<RectTransform>();
+            discRt.anchorMin = new Vector2(0.200f, 0.006f);
+            discRt.anchorMax = new Vector2(0.800f, 0.036f);
+            discRt.offsetMin = Vector2.zero;
+            discRt.offsetMax = Vector2.zero;
+            var discTmp = discGo.GetComponent<TextMeshProUGUI>();
+            discTmp.text = SessionHud.ResearchDisclaimerText;
+            discTmp.fontSize = 13f;
+            discTmp.enableAutoSizing = false;
+            discTmp.fontStyle = FontStyles.Normal;
+            discTmp.color = new Color(1f, 1f, 1f, 0.45f);
+            discTmp.alignment = TextAlignmentOptions.Center;
+            discTmp.overflowMode = TextOverflowModes.Ellipsis;
+            discTmp.raycastTarget = false;
+
+            // Build L1 Short Fading Toast Banner (2.5 s)
+            GameObject toastGo = EnsureUiChild(canvas.transform, "ToastBanner", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            var toastRt = toastGo.GetComponent<RectTransform>();
+            toastRt.anchorMin = new Vector2(0.280f, 0.050f);
+            toastRt.anchorMax = new Vector2(0.720f, 0.095f);
+            toastRt.offsetMin = Vector2.zero;
+            toastRt.offsetMax = Vector2.zero;
+            var toastBg = toastGo.GetComponent<Image>();
+            toastBg.color = new Color(0.05f, 0.09f, 0.19f, 0.90f);
+            toastBg.raycastTarget = false;
+            var toastCg = toastGo.GetComponent<CanvasGroup>();
+            toastCg.alpha = 0f;
+            toastCg.blocksRaycasts = false;
+            toastCg.interactable = false;
+
+            GameObject toastLblGo = EnsureUiChild(toastGo.transform, "ToastText", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var tLblRt = toastLblGo.GetComponent<RectTransform>();
+            tLblRt.anchorMin = Vector2.zero; tLblRt.anchorMax = Vector2.one;
+            tLblRt.offsetMin = new Vector2(12f, 2f); tLblRt.offsetMax = new Vector2(-12f, -2f);
+            var toastTmp = toastLblGo.GetComponent<TextMeshProUGUI>();
+            toastTmp.text = "";
+            toastTmp.fontSize = 16f;
+            toastTmp.enableAutoSizing = false;
+            toastTmp.fontStyle = FontStyles.Bold;
+            toastTmp.color = SurgiTwinBuildMenu.ColorCyanAccent;
+            toastTmp.alignment = TextAlignmentOptions.Center;
+            toastTmp.overflowMode = TextOverflowModes.Ellipsis;
+            toastTmp.raycastTarget = false;
+
+            if (integrationRoot != null)
+            {
+                EnsureHamburgerDrawerUi(canvas, integrationRoot, pkgAnatomy, toastCg, toastTmp);
             }
         }
 
-        private static void EnsureLaserSimControlPanel(Canvas canvas, GameObject integrationRoot, PackageScopeAnatomy pkgAnatomy)
+        private static GameObject EnsureUiChild(Transform parent, string name, params Type[] components)
         {
-            // Toggle button directly above left side of SimulationInstrumentHudBar
-            Transform toggleTr = canvas.transform.Find("LaserSimToggleButton");
-            GameObject toggleGo;
-            if (toggleTr == null)
-            {
-                toggleGo = new GameObject("LaserSimToggleButton", typeof(RectTransform), typeof(Image), typeof(Button));
-                toggleGo.transform.SetParent(canvas.transform, false);
-                var lblGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-                lblGo.transform.SetParent(toggleGo.transform, false);
-            }
-            else
-            {
-                toggleGo = toggleTr.gameObject;
-            }
+            Transform existing = parent.Find(name);
+            if (existing != null) return existing.gameObject;
+            var go = new GameObject(name, components);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
 
-            var tRt = toggleGo.GetComponent<RectTransform>();
-            tRt.anchorMin = new Vector2(0.715f, 0.672f);
-            tRt.anchorMax = new Vector2(0.990f, 0.712f);
-            tRt.offsetMin = Vector2.zero;
-            tRt.offsetMax = Vector2.zero;
+        private static void EnsureHamburgerDrawerUi(
+            Canvas canvas,
+            GameObject integrationRoot,
+            PackageScopeAnatomy pkgAnatomy,
+            CanvasGroup toastCg,
+            TMP_Text toastTmp)
+        {
+            // 1. Sliding Left Drawer (360 px at 1080p, scroll inside so it fits 1280x720)
+            GameObject drawerGo = EnsureUiChild(canvas.transform, "HamburgerDrawer", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            var dRt = drawerGo.GetComponent<RectTransform>();
+            dRt.anchorMin = new Vector2(0f, 0f);
+            dRt.anchorMax = new Vector2(0f, 1f);
+            dRt.pivot = new Vector2(0f, 0.5f);
+            dRt.sizeDelta = new Vector2(SimulationControlPanel.DrawerWidthRef, 0f);
+            dRt.anchoredPosition = new Vector2(-(SimulationControlPanel.DrawerWidthRef + 8f), 0f);
+            var dImg = drawerGo.GetComponent<Image>();
+            dImg.color = new Color(0.039f, 0.067f, 0.157f, 0.96f);
+            dImg.raycastTarget = true;
+            var dCg = drawerGo.GetComponent<CanvasGroup>();
+            dCg.alpha = 0f;
+            dCg.interactable = false;
+            dCg.blocksRaycasts = false;
 
-            var tImg = toggleGo.GetComponent<Image>();
-            tImg.color = SurgiTwinBuildMenu.ColorBluePrimary;
-            var toggleBtn = toggleGo.GetComponent<Button>();
-            toggleBtn.targetGraphic = tImg;
+            // Drawer Sticky Header (top 148 px; leaves X=[16,60], Y=[-16,-60] clear for HamburgerButton/X)
+            GameObject hdrGo = EnsureUiChild(drawerGo.transform, "DrawerHeader", typeof(RectTransform), typeof(Image));
+            var hdrRt = hdrGo.GetComponent<RectTransform>();
+            hdrRt.anchorMin = new Vector2(0f, 1f); hdrRt.anchorMax = new Vector2(1f, 1f);
+            hdrRt.pivot = new Vector2(0.5f, 1f);
+            hdrRt.sizeDelta = new Vector2(0f, 152f);
+            hdrRt.anchoredPosition = Vector2.zero;
+            hdrGo.GetComponent<Image>().color = new Color(0.055f, 0.095f, 0.215f, 1f);
 
-            TMP_Text toggleTmp = toggleGo.GetComponentInChildren<TMP_Text>(true);
-            if (toggleTmp != null)
-            {
-                var lRt = toggleTmp.GetComponent<RectTransform>();
-                lRt.anchorMin = Vector2.zero;
-                lRt.anchorMax = Vector2.one;
-                lRt.offsetMin = new Vector2(8f, 2f);
-                lRt.offsetMax = new Vector2(-8f, -2f);
-                toggleTmp.text = "Hide Controls (P)";
-                toggleTmp.fontSize = 15f;
-                toggleTmp.enableAutoSizing = false;
-                toggleTmp.fontStyle = FontStyles.Bold;
-                toggleTmp.color = Color.white;
-                toggleTmp.alignment = TextAlignmentOptions.Center;
-                toggleTmp.overflowMode = TextOverflowModes.Ellipsis;
-                toggleTmp.raycastTarget = false;
-            }
+            GameObject hdrTitleGo = EnsureUiChild(hdrGo.transform, "DrawerTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var htRt = hdrTitleGo.GetComponent<RectTransform>();
+            htRt.anchorMin = new Vector2(0f, 1f); htRt.anchorMax = new Vector2(1f, 1f);
+            htRt.pivot = new Vector2(0.5f, 1f);
+            htRt.offsetMin = new Vector2(70f, -58f); htRt.offsetMax = new Vector2(-10f, -14f);
+            var htTmp = hdrTitleGo.GetComponent<TextMeshProUGUI>();
+            htTmp.text = "SurgiTwin Controls (P)";
+            htTmp.fontSize = 18f;
+            htTmp.enableAutoSizing = false;
+            htTmp.fontStyle = FontStyles.Bold;
+            htTmp.color = Color.white;
+            htTmp.alignment = TextAlignmentOptions.MidlineLeft;
+            htTmp.raycastTarget = false;
 
-            // Docked right-side workstation control panel (clear of SessionHudPanel above and EndoscopePreviewPanel below, leaves centre kidney open!)
-            Transform panelTr = canvas.transform.Find("LaserSimControlPanel");
-            GameObject panelGo;
-            if (panelTr == null)
-            {
-                panelGo = new GameObject("LaserSimControlPanel", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
-                panelGo.transform.SetParent(canvas.transform, false);
-            }
-            else
-            {
-                panelGo = panelTr.gameObject;
-            }
+            TMP_Text statusTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderStatusText", -62f, -100f, 12.5f, SurgiTwinBuildMenu.ColorCyanAccent, "Patient: - | Study: -");
+            TMP_Text synthTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderSyntheticText", -100f, -124f, 11.5f, new Color(1f, 0.80f, 0.28f, 1f), "");
+            TMP_Text phTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderPlaceholderText", -124f, -150f, 11.5f, new Color(0.65f, 0.92f, 1f, 1f), "GENERIC PLACEHOLDER lumen - not from the CT");
 
-            var pRt = panelGo.GetComponent<RectTransform>();
-            pRt.anchorMin = new Vector2(0.715f, 0.325f);
-            pRt.anchorMax = new Vector2(0.990f, 0.665f);
-            pRt.offsetMin = Vector2.zero;
-            pRt.offsetMax = Vector2.zero;
+            // ScrollRect filling drawer below header
+            GameObject scrollGo = EnsureUiChild(drawerGo.transform, "DrawerScroll", typeof(RectTransform), typeof(ScrollRect));
+            var srRt = scrollGo.GetComponent<RectTransform>();
+            srRt.anchorMin = Vector2.zero; srRt.anchorMax = Vector2.one;
+            srRt.offsetMin = new Vector2(8f, 8f); srRt.offsetMax = new Vector2(-8f, -156f);
 
-            var pImg = panelGo.GetComponent<Image>();
-            pImg.color = SurgiTwinBuildMenu.ColorNavyBg;
-            pImg.raycastTarget = true;
-
-            Transform vpTr = panelGo.transform.Find("Viewport");
-            GameObject vpGo;
-            if (vpTr == null)
-            {
-                vpGo = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
-                vpGo.transform.SetParent(panelGo.transform, false);
-            }
-            else
-            {
-                vpGo = vpTr.gameObject;
-            }
+            GameObject vpGo = EnsureUiChild(scrollGo.transform, "Viewport", typeof(RectTransform), typeof(RectMask2D));
             var vpRt = vpGo.GetComponent<RectTransform>();
-            vpRt.anchorMin = Vector2.zero;
-            vpRt.anchorMax = Vector2.one;
-            vpRt.offsetMin = new Vector2(10f, 10f);
-            vpRt.offsetMax = new Vector2(-10f, -10f);
+            vpRt.anchorMin = Vector2.zero; vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero; vpRt.offsetMax = Vector2.zero;
 
-            Transform contentTr = vpGo.transform.Find("Content");
-            GameObject contentGo;
-            if (contentTr == null)
-            {
-                contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
-                contentGo.transform.SetParent(vpGo.transform, false);
-            }
-            else
-            {
-                contentGo = contentTr.gameObject;
-            }
+            GameObject contentGo = EnsureUiChild(vpGo.transform, "Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             var contentRt = contentGo.GetComponent<RectTransform>();
-            contentRt.anchorMin = new Vector2(0f, 1f);
-            contentRt.anchorMax = new Vector2(1f, 1f);
+            contentRt.anchorMin = new Vector2(0f, 1f); contentRt.anchorMax = new Vector2(1f, 1f);
             contentRt.pivot = new Vector2(0.5f, 1f);
             contentRt.anchoredPosition = Vector2.zero;
             contentRt.sizeDelta = Vector2.zero;
 
             var vlg = contentGo.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = 8f;
+            vlg.spacing = 6f;
             vlg.childControlWidth = true;
             vlg.childControlHeight = true;
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
 
-            var csf = contentGo.GetComponent<ContentSizeFitter>();
-            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            contentGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            var sr = panelGo.GetComponent<ScrollRect>();
+            var sr = scrollGo.GetComponent<ScrollRect>();
             sr.viewport = vpRt;
             sr.content = contentRt;
             sr.horizontal = false;
             sr.vertical = true;
             sr.scrollSensitivity = 25f;
 
+            // 2. Top-left 44px Hamburger Button (sits above HamburgerDrawer in sibling order so X remains clickable)
+            GameObject hbGo = EnsureUiChild(canvas.transform, "HamburgerButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            hbGo.transform.SetAsLastSibling();
+            var hbRt = hbGo.GetComponent<RectTransform>();
+            hbRt.anchorMin = new Vector2(0f, 1f);
+            hbRt.anchorMax = new Vector2(0f, 1f);
+            hbRt.pivot = new Vector2(0f, 1f);
+            hbRt.sizeDelta = new Vector2(44f, 44f);
+            hbRt.anchoredPosition = new Vector2(16f, -16f);
+
+            var hbImg = hbGo.GetComponent<Image>();
+            hbImg.color = Color.white;
+            var hbBtn = hbGo.GetComponent<Button>();
+            hbBtn.targetGraphic = hbImg;
+            ColorBlock cb = hbBtn.colors;
+            cb.normalColor = new Color(0.086f, 0.141f, 0.290f, 0.92f);
+            cb.highlightedColor = SurgiTwinBuildMenu.ColorBluePrimary;
+            cb.pressedColor = new Color(0.075f, 0.227f, 0.486f, 1f);
+            cb.selectedColor = cb.normalColor;
+            hbBtn.colors = cb;
+            Navigation nav = hbBtn.navigation;
+            nav.mode = Navigation.Mode.None;
+            hbBtn.navigation = nav;
+
+            RectTransform bar1 = EnsureHamburgerBar(hbGo.transform, "Bar1", 7f);
+            RectTransform bar2 = EnsureHamburgerBar(hbGo.transform, "Bar2", 0f);
+            RectTransform bar3 = EnsureHamburgerBar(hbGo.transform, "Bar3", -7f);
+
+            // Wire SimulationControlPanel + PackageScopeAnatomy placeholder label
             SimulationControlPanel ctrl = integrationRoot.GetComponent<SimulationControlPanel>()
                 ?? integrationRoot.AddComponent<SimulationControlPanel>();
             var cSo = new SerializedObject(ctrl);
             cSo.FindProperty("scopeAnatomy").objectReferenceValue = pkgAnatomy;
-            cSo.FindProperty("panelRoot").objectReferenceValue = panelGo;
-            cSo.FindProperty("toggleButton").objectReferenceValue = toggleBtn;
-            cSo.FindProperty("toggleButtonText").objectReferenceValue = toggleTmp;
+            cSo.FindProperty("panelRoot").objectReferenceValue = drawerGo;
+            cSo.FindProperty("toggleButton").objectReferenceValue = hbBtn;
+            cSo.FindProperty("toggleButtonText").objectReferenceValue = null;
             cSo.FindProperty("contentRoot").objectReferenceValue = contentRt;
-            cSo.FindProperty("startExpanded").boolValue = true;
+            cSo.FindProperty("startExpanded").boolValue = false;
+            cSo.FindProperty("drawerRect").objectReferenceValue = dRt;
+            cSo.FindProperty("drawerCanvasGroup").objectReferenceValue = dCg;
+            cSo.FindProperty("bar1Rect").objectReferenceValue = bar1;
+            cSo.FindProperty("bar2Rect").objectReferenceValue = bar2;
+            cSo.FindProperty("bar3Rect").objectReferenceValue = bar3;
+            cSo.FindProperty("toastGroup").objectReferenceValue = toastCg;
+            cSo.FindProperty("toastText").objectReferenceValue = toastTmp;
+            cSo.FindProperty("headerStatusText").objectReferenceValue = statusTmp;
+            cSo.FindProperty("headerSyntheticText").objectReferenceValue = synthTmp;
+            cSo.FindProperty("headerPlaceholderText").objectReferenceValue = phTmp;
             cSo.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(ctrl);
+
+            if (pkgAnatomy != null)
+            {
+                var pSo = new SerializedObject(pkgAnatomy);
+                pSo.FindProperty("placeholderBannerText").objectReferenceValue = phTmp;
+                pSo.FindProperty("controlsHintText").objectReferenceValue = null;
+                pSo.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(pkgAnatomy);
+            }
+        }
+
+        private static TMP_Text EnsureHeaderInfoText(Transform parent, string name, float yTop, float yBot, float fontSize, Color color, string defText)
+        {
+            GameObject go = EnsureUiChild(parent, name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f); rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.offsetMin = new Vector2(10f, yBot); rt.offsetMax = new Vector2(-10f, yTop);
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            if (string.IsNullOrEmpty(tmp.text)) tmp.text = defText;
+            tmp.fontSize = fontSize;
+            tmp.enableAutoSizing = false;
+            tmp.color = color;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private static RectTransform EnsureHamburgerBar(Transform parent, string name, float yPos)
+        {
+            GameObject go = EnsureUiChild(parent, name, typeof(RectTransform), typeof(Image));
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(22f, 3f);
+            rt.anchoredPosition = new Vector2(0f, yPos);
+            rt.localRotation = Quaternion.identity;
+            var img = go.GetComponent<Image>();
+            img.color = Color.white;
+            img.raycastTarget = false;
+            return rt;
         }
 
         private static void EmitIntegrationCheckLogs(
@@ -507,23 +568,38 @@ namespace SurgiTwin.EditorTools
             Debug.Log($"[IntegrateM4] Basket: present={basket != null}, showPanel={basket != null && basket.showPanel}");
             Debug.Log($"[IntegrateM4] EndoscopeCameraRig: present={rig != null}, tipBound={rig != null && rig.tip != null}, sessionRecorder={recorder != null}");
 
-            CheckCanvasOverlapAtResolution(canvas, 1920, 1080);
-            CheckCanvasOverlapAtResolution(canvas, 1280, 720);
+            CheckCanvasOverlapAtResolution(canvas, 1280, 720, drawerOpen: false);
+            CheckCanvasOverlapAtResolution(canvas, 1280, 720, drawerOpen: true);
+            CheckCanvasOverlapAtResolution(canvas, 1600, 900, drawerOpen: false);
+            CheckCanvasOverlapAtResolution(canvas, 1600, 900, drawerOpen: true);
+            CheckCanvasOverlapAtResolution(canvas, 1920, 1080, drawerOpen: false);
+            CheckCanvasOverlapAtResolution(canvas, 1920, 1080, drawerOpen: true);
         }
 
-        private static void CheckCanvasOverlapAtResolution(Canvas canvas, int width, int height)
+        private static void CheckCanvasOverlapAtResolution(Canvas canvas, int width, int height, bool drawerOpen)
         {
             if (canvas == null) return;
             var rects = new List<(string name, Rect rect)>();
-            string[] tracked =
+            if (drawerOpen)
             {
-                "BackButton", "ResetButton", "FocusButton", "ShowAllButton",
-                "ZoomInButton", "ZoomOutButton",
-                "StructurePanel", "SyntheticBanner", "GenericPlaceholderBanner",
-                "ScopeControlsHint", "SimulationInstrumentHudBar",
-                "LaserSimToggleButton", "LaserSimControlPanel"
-            };
-            foreach (string n in tracked)
+                Transform dTr = canvas.transform.Find("HamburgerDrawer");
+                if (dTr != null && dTr.GetComponent<RectTransform>() is RectTransform dRt)
+                {
+                    // Measure drawer in its open position (anchored x=0, width 360 in ref coords)
+                    float sc = Mathf.Pow(width / 1920f, 0.5f) * Mathf.Pow(height / 1080f, 0.5f);
+                    rects.Add(("HamburgerDrawer", new Rect(0f, 0f, SimulationControlPanel.DrawerWidthRef * sc, height)));
+                }
+            }
+            else
+            {
+                Transform hTr = canvas.transform.Find("HamburgerButton");
+                if (hTr != null && hTr.GetComponent<RectTransform>() is RectTransform hRt)
+                {
+                    rects.Add(("HamburgerButton", ToScreenRect(hRt, width, height)));
+                }
+            }
+
+            foreach (string n in new[] { "FaintResearchDisclaimer", "ToastBanner" })
             {
                 Transform tr = canvas.transform.Find(n);
                 if (tr != null && tr.GetComponent<RectTransform>() is RectTransform rt)
@@ -531,18 +607,7 @@ namespace SurgiTwin.EditorTools
                     rects.Add((n, ToScreenRect(rt, width, height)));
                 }
             }
-            Transform hudUi = canvas.transform.Find("SurgiTwinSessionHudUI");
-            if (hudUi != null)
-            {
-                foreach (string n in new[] { "PersistentResearchDisclaimer", "SessionHudPanel" })
-                {
-                    Transform tr = hudUi.Find(n);
-                    if (tr != null && tr.GetComponent<RectTransform>() is RectTransform rt)
-                    {
-                        rects.Add((n, ToScreenRect(rt, width, height)));
-                    }
-                }
-            }
+
             // EndoscopePreviewPanel runtime position: bottom-right 320x320 with 20px margin in 1920x1080 reference space.
             float scale = Mathf.Pow(width / 1920f, 0.5f) * Mathf.Pow(height / 1080f, 0.5f);
             float pipW = 320f * scale;
@@ -560,7 +625,8 @@ namespace SurgiTwin.EditorTools
                     }
                 }
             }
-            Debug.Log($"[IntegrateM4] UI overlap check ({width}x{height}): {(overlaps.Count == 0 ? "PASS (0 overlaps)" : "OVERLAP: " + string.Join(", ", overlaps))}");
+            string stateLabel = drawerOpen ? "OPEN" : "CLOSED";
+            Debug.Log($"[IntegrateM4] UI overlap check ({width}x{height}, {stateLabel}): {(overlaps.Count == 0 ? "PASS (0 overlaps)" : "OVERLAP: " + string.Join(", ", overlaps))}");
         }
 
         private static Rect ToScreenRect(RectTransform rt, int width, int height)

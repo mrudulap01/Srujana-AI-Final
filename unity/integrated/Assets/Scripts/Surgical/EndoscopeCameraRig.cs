@@ -1,6 +1,7 @@
 using SurgiTwin.Simulation.Instruments;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -18,6 +19,11 @@ namespace SurgiTwin.Surgical
         private const string NoScopeStatusText = "Endoscope: no scope in scene";
         private const string PipEffectLabelText = "Simulated effect";
         private const string FullscreenEffectLabelText = "Simulated effect (G: toggle)";
+        private const string PrefWinX = "SurgiTwin_EndoWin_X";
+        private const string PrefWinY = "SurgiTwin_EndoWin_Y";
+        private const string PrefWinSize = "SurgiTwin_EndoWin_Size";
+        private const float MinWindowPx = 200f;
+        private const float MaxWindowHeightRatio = 0.60f;
 
         [Header("Scope Tip Override (auto-finds ScopeController.tip every 0.5 s if null)")]
         public Transform tip;
@@ -68,22 +74,34 @@ namespace SurgiTwin.Surgical
 
         private Canvas uiCanvas;
         private GameObject previewRoot;
+        private RectTransform previewRect;
+        private GameObject circleViewportGo;
         private Image previewMaskImage;
         private Mask previewMaskComponent;
         private Image previewTintOverlay;
+        private Image previewHazeOverlay;
         private Image previewVignetteOverlay;
         private TMP_Text previewEffectBadge;
         private GameObject noScopeBadge;
 
         private GameObject fullscreenOverlayRoot;
         private Image fullscreenTintOverlay;
+        private Image fullscreenHazeOverlay;
         private Image fullscreenVignetteOverlay;
         private TMP_Text fullscreenEffectBadge;
+        private float hazeAlpha;
+        private Color hazeColor = new Color(0.82f, 0.76f, 0.62f, 1f);
 
         private Texture2D circleMaskTex;
         private Sprite circleMaskSprite;
         private Texture2D vignetteTex;
         private Sprite vignetteSprite;
+
+        public static bool IsPointerBusyOnWindow { get; private set; }
+        public RectTransform PreviewPanelRect => previewRect;
+        public RectTransform DragStripRect { get; private set; }
+        public RectTransform ResizeHandleRect { get; private set; }
+        public int CurrentRenderTextureSize => previewTexture != null ? previewTexture.width : 0;
 
         public Camera EndoscopeCamera => endoscopeCamera;
         public bool IsEndoscopeMain => isEndoscopeMain;
@@ -155,8 +173,14 @@ namespace SurgiTwin.Surgical
             }
         }
 
+        private void OnDisable()
+        {
+            IsPointerBusyOnWindow = false;
+        }
+
         private void OnDestroy()
         {
+            IsPointerBusyOnWindow = false;
             if (endoscopeCamera != null)
             {
                 endoscopeCamera.targetTexture = null;
@@ -417,38 +441,53 @@ namespace SurgiTwin.Surgical
             // Full-screen simulated endoscope overlay (added BEFORE bottom-right PiP so PiP renders above it).
             CreateFullscreenEffectOverlay(canvasGo.transform);
 
-            // Bottom-right 320x320 preview container.
-            previewRoot = new GameObject("EndoscopePreviewPanel", typeof(RectTransform), typeof(Image), typeof(Mask));
+            // Bottom-right movable & resizable square container holding the circular mask window.
+            previewRoot = new GameObject("EndoscopePreviewPanel", typeof(RectTransform), typeof(Image));
             previewRoot.transform.SetParent(canvasGo.transform, false);
-            RectTransform rt = previewRoot.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(1f, 0f);
-            rt.anchorMax = new Vector2(1f, 0f);
-            rt.pivot = new Vector2(1f, 0f);
-            rt.sizeDelta = panelSize;
-            rt.anchoredPosition = new Vector2(-panelMargin.x, panelMargin.y);
+            previewRect = previewRoot.GetComponent<RectTransform>();
+            previewRect.anchorMin = Vector2.zero;
+            previewRect.anchorMax = Vector2.zero;
+            previewRect.pivot = Vector2.zero;
+            Image rootBg = previewRoot.GetComponent<Image>();
+            rootBg.color = new Color(0.03f, 0.05f, 0.11f, 0.35f);
+            rootBg.raycastTarget = true;
+            var rootDrag = previewRoot.AddComponent<WindowPointerHandler>();
+            rootDrag.Init(this, isResize: false, movePanel: true);
 
-            previewMaskImage = previewRoot.GetComponent<Image>();
+            // Inner masked circular viewport filling the square container cleanly
+            circleViewportGo = new GameObject("CircleViewport", typeof(RectTransform), typeof(Image), typeof(Mask));
+            circleViewportGo.transform.SetParent(previewRoot.transform, false);
+            StretchRect(circleViewportGo.GetComponent<RectTransform>());
+
+            previewMaskImage = circleViewportGo.GetComponent<Image>();
             previewMaskImage.sprite = circleMaskSprite;
             previewMaskImage.color = Color.white;
             previewMaskImage.raycastTarget = false;
 
-            previewMaskComponent = previewRoot.GetComponent<Mask>();
+            previewMaskComponent = circleViewportGo.GetComponent<Mask>();
             previewMaskComponent.showMaskGraphic = false;
 
             var feedGo = new GameObject("EndoscopeFeed", typeof(RectTransform), typeof(RawImage));
-            feedGo.transform.SetParent(previewRoot.transform, false);
+            feedGo.transform.SetParent(circleViewportGo.transform, false);
             StretchRect(feedGo.GetComponent<RectTransform>());
             previewImage = feedGo.GetComponent<RawImage>();
             previewImage.raycastTarget = false;
 
             var tintGo = new GameObject("SimulatedIrrigationTint", typeof(RectTransform), typeof(Image));
-            tintGo.transform.SetParent(previewRoot.transform, false);
+            tintGo.transform.SetParent(circleViewportGo.transform, false);
             StretchRect(tintGo.GetComponent<RectTransform>());
             previewTintOverlay = tintGo.GetComponent<Image>();
             previewTintOverlay.raycastTarget = false;
 
+            var hazeGo = new GameObject("SimulatedFluidHaze", typeof(RectTransform), typeof(Image));
+            hazeGo.transform.SetParent(circleViewportGo.transform, false);
+            StretchRect(hazeGo.GetComponent<RectTransform>());
+            previewHazeOverlay = hazeGo.GetComponent<Image>();
+            previewHazeOverlay.raycastTarget = false;
+            previewHazeOverlay.gameObject.SetActive(false);
+
             var vigGo = new GameObject("SimulatedVignette", typeof(RectTransform), typeof(Image));
-            vigGo.transform.SetParent(previewRoot.transform, false);
+            vigGo.transform.SetParent(circleViewportGo.transform, false);
             StretchRect(vigGo.GetComponent<RectTransform>());
             previewVignetteOverlay = vigGo.GetComponent<Image>();
             previewVignetteOverlay.sprite = vignetteSprite;
@@ -456,17 +495,53 @@ namespace SurgiTwin.Surgical
             previewVignetteOverlay.raycastTarget = false;
 
             previewEffectBadge = CreateUiText(
-                previewRoot.transform,
+                circleViewportGo.transform,
                 "SimulatedEffectBadge",
                 PipEffectLabelText,
-                18f,
+                16f,
                 new Color(0.133f, 0.827f, 0.933f, 0.95f),
                 TextAlignmentOptions.Center);
             RectTransform badgeRt = previewEffectBadge.GetComponent<RectTransform>();
-            badgeRt.anchorMin = new Vector2(0.15f, 0.07f);
-            badgeRt.anchorMax = new Vector2(0.85f, 0.20f);
+            badgeRt.anchorMin = new Vector2(0.15f, 0.06f);
+            badgeRt.anchorMax = new Vector2(0.85f, 0.18f);
             badgeRt.offsetMin = Vector2.zero;
             badgeRt.offsetMax = Vector2.zero;
+
+            // Draggable top title strip
+            var stripGo = new GameObject("TitleDragStrip", typeof(RectTransform), typeof(Image));
+            stripGo.transform.SetParent(previewRoot.transform, false);
+            DragStripRect = stripGo.GetComponent<RectTransform>();
+            DragStripRect.anchorMin = new Vector2(0.12f, 1f);
+            DragStripRect.anchorMax = new Vector2(0.88f, 1f);
+            DragStripRect.pivot = new Vector2(0.5f, 1f);
+            DragStripRect.sizeDelta = new Vector2(0f, 24f);
+            DragStripRect.anchoredPosition = Vector2.zero;
+            Image stripBg = stripGo.GetComponent<Image>();
+            stripBg.color = new Color(0.05f, 0.09f, 0.18f, 0.82f);
+            stripBg.raycastTarget = true;
+            var dragH = stripGo.AddComponent<WindowPointerHandler>();
+            dragH.Init(this, isResize: false, movePanel: true);
+
+            TMP_Text stripTxt = CreateUiText(stripGo.transform, "StripLabel", "Endoscope [Tab]", 12f,
+                new Color(0.133f, 0.827f, 0.933f, 1f), TextAlignmentOptions.Center);
+            StretchRect(stripTxt.GetComponent<RectTransform>(), 2f);
+
+            // Bottom-right square resize handle
+            var resizeGo = new GameObject("ResizeHandle", typeof(RectTransform), typeof(Image));
+            resizeGo.transform.SetParent(previewRoot.transform, false);
+            ResizeHandleRect = resizeGo.GetComponent<RectTransform>();
+            ResizeHandleRect.anchorMin = new Vector2(1f, 0f);
+            ResizeHandleRect.anchorMax = new Vector2(1f, 0f);
+            ResizeHandleRect.pivot = new Vector2(1f, 0f);
+            ResizeHandleRect.sizeDelta = new Vector2(22f, 22f);
+            ResizeHandleRect.anchoredPosition = Vector2.zero;
+            Image resizeBg = resizeGo.GetComponent<Image>();
+            resizeBg.color = new Color(0.133f, 0.827f, 0.933f, 0.85f);
+            resizeBg.raycastTarget = true;
+            var resH = resizeGo.AddComponent<WindowPointerHandler>();
+            resH.Init(this, isResize: true, movePanel: true);
+
+            RestoreOrDefaultWindowRect();
 
             // Small non-intrusive bottom-right status badge shown when no ScopeController is in scene.
             noScopeBadge = new GameObject("NoScopeBadge", typeof(RectTransform), typeof(Image));
@@ -513,6 +588,14 @@ namespace SurgiTwin.Surgical
             fullscreenTintOverlay = tintGo.GetComponent<Image>();
             fullscreenTintOverlay.sprite = circleMaskSprite;
             fullscreenTintOverlay.raycastTarget = false;
+
+            var fsHazeGo = new GameObject("FullscreenFluidHaze", typeof(RectTransform), typeof(Image));
+            fsHazeGo.transform.SetParent(apertureGo.transform, false);
+            StretchRect(fsHazeGo.GetComponent<RectTransform>());
+            fullscreenHazeOverlay = fsHazeGo.GetComponent<Image>();
+            fullscreenHazeOverlay.sprite = circleMaskSprite;
+            fullscreenHazeOverlay.raycastTarget = false;
+            fullscreenHazeOverlay.gameObject.SetActive(false);
 
             var vigGo = new GameObject("FullscreenVignetteMask", typeof(RectTransform), typeof(Image));
             vigGo.transform.SetParent(apertureGo.transform, false);
@@ -743,6 +826,217 @@ namespace SurgiTwin.Surgical
                 c.a = Mathf.Clamp(irrigationTintStrength, 0f, 0.3f);
                 fullscreenTintOverlay.color = c;
                 fullscreenTintOverlay.gameObject.SetActive(applyFullscreenEffects && irrigationTintStrength > 0.001f);
+            }
+
+            Color hc = hazeColor;
+            hc.a = Mathf.Clamp01(hazeAlpha);
+            if (previewHazeOverlay != null)
+            {
+                previewHazeOverlay.color = hc;
+                previewHazeOverlay.gameObject.SetActive(hasScope && !isEndoscopeMain && hc.a > 0.002f);
+            }
+            if (fullscreenHazeOverlay != null)
+            {
+                fullscreenHazeOverlay.color = hc;
+                fullscreenHazeOverlay.gameObject.SetActive(hasScope && isEndoscopeMain && hc.a > 0.002f);
+            }
+        }
+
+        public void SetHazeOverlay(float alpha, Color tint)
+        {
+            hazeAlpha = Mathf.Clamp01(alpha);
+            hazeColor = tint;
+            RefreshEffectsAndVisibilityUi();
+        }
+
+        private float GetCanvasScaleFactor()
+        {
+            if (uiCanvas != null && uiCanvas.scaleFactor > 0.01f) return uiCanvas.scaleFactor;
+            float w = Mathf.Max(1f, Screen.width);
+            float h = Mathf.Max(1f, Screen.height);
+            return Mathf.Pow(w / 1920f, 0.5f) * Mathf.Pow(h / 1080f, 0.5f);
+        }
+
+        private void GetCanvasDimensions(out float canvasW, out float canvasH, out float minSize, out float maxSize)
+        {
+            float sf = Mathf.Max(0.25f, GetCanvasScaleFactor());
+            canvasW = Screen.width / sf;
+            canvasH = Screen.height / sf;
+            minSize = Mathf.Min(MinWindowPx / sf, canvasH * 0.59f);
+            maxSize = Mathf.Max(minSize, (MaxWindowHeightRatio * Screen.height) / sf);
+            maxSize = Mathf.Min(maxSize, canvasW);
+        }
+
+        public void RestoreOrDefaultWindowRect()
+        {
+            GetCanvasDimensions(out float cw, out _, out _, out _);
+            float defSize = Mathf.Max(panelSize.x, panelSize.y);
+            if (defSize <= 1f) defSize = 320f;
+            float defX = cw - panelMargin.x - defSize;
+            float defY = panelMargin.y;
+
+            if (PlayerPrefs.HasKey(PrefWinSize))
+            {
+                float x = PlayerPrefs.GetFloat(PrefWinX, defX);
+                float y = PlayerPrefs.GetFloat(PrefWinY, defY);
+                float sz = PlayerPrefs.GetFloat(PrefWinSize, defSize);
+                SetWindowRect(x, y, sz, resizeRt: true, savePrefs: false);
+            }
+            else
+            {
+                SetWindowRect(defX, defY, defSize, resizeRt: true, savePrefs: false);
+            }
+        }
+
+        public void ResetWindow()
+        {
+            PlayerPrefs.DeleteKey(PrefWinX);
+            PlayerPrefs.DeleteKey(PrefWinY);
+            PlayerPrefs.DeleteKey(PrefWinSize);
+            PlayerPrefs.Save();
+            GetCanvasDimensions(out float cw, out _, out _, out _);
+            float defSize = Mathf.Max(panelSize.x, panelSize.y);
+            if (defSize <= 1f) defSize = 320f;
+            SetWindowRect(cw - panelMargin.x - defSize, panelMargin.y, defSize, resizeRt: true, savePrefs: false);
+        }
+
+        public void SetWindowRect(float x, float y, float size, bool resizeRt = true, bool savePrefs = true)
+        {
+            if (previewRect == null) return;
+            GetCanvasDimensions(out float cw, out float ch, out float minS, out float maxS);
+            float clampedSize = Mathf.Clamp(size, minS, maxS);
+            float clampedX = Mathf.Clamp(x, 0f, Mathf.Max(0f, cw - clampedSize));
+            float clampedY = Mathf.Clamp(y, 0f, Mathf.Max(0f, ch - clampedSize));
+
+            previewRect.anchoredPosition = new Vector2(clampedX, clampedY);
+            previewRect.sizeDelta = new Vector2(clampedSize, clampedSize);
+
+            if (resizeRt)
+            {
+                ResizeRenderTextureToMatch(clampedSize);
+            }
+            if (savePrefs)
+            {
+                PlayerPrefs.SetFloat(PrefWinX, clampedX);
+                PlayerPrefs.SetFloat(PrefWinY, clampedY);
+                PlayerPrefs.SetFloat(PrefWinSize, clampedSize);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public void BeginWindowDrag(bool resizing)
+        {
+            IsPointerBusyOnWindow = true;
+        }
+
+        public void DragWindowMove(Vector2 screenDelta)
+        {
+            if (previewRect == null) return;
+            float sf = Mathf.Max(0.25f, GetCanvasScaleFactor());
+            Vector2 deltaCanvas = screenDelta / sf;
+            Vector2 pos = previewRect.anchoredPosition + deltaCanvas;
+            SetWindowRect(pos.x, pos.y, previewRect.sizeDelta.x, resizeRt: false, savePrefs: false);
+        }
+
+        public void DragWindowResize(Vector2 screenDelta)
+        {
+            if (previewRect == null) return;
+            float sf = Mathf.Max(0.25f, GetCanvasScaleFactor());
+            Vector2 deltaCanvas = screenDelta / sf;
+            float d = Mathf.Abs(deltaCanvas.x) >= Mathf.Abs(deltaCanvas.y) ? deltaCanvas.x : -deltaCanvas.y;
+
+            GetCanvasDimensions(out float cw, out float ch, out float minS, out float maxS);
+            float curX = previewRect.anchoredPosition.x;
+            float curY = previewRect.anchoredPosition.y;
+            float curSize = previewRect.sizeDelta.x;
+            float curTop = curY + curSize;
+
+            float maxByEdges = Mathf.Min(maxS, cw - curX, curTop);
+            float newSize = Mathf.Clamp(curSize + d, minS, Mathf.Max(minS, maxByEdges));
+            float newY = Mathf.Clamp(curTop - newSize, 0f, Mathf.Max(0f, ch - newSize));
+
+            previewRect.anchoredPosition = new Vector2(curX, newY);
+            previewRect.sizeDelta = new Vector2(newSize, newSize);
+        }
+
+        public void EndWindowDrag(bool wasResize)
+        {
+            IsPointerBusyOnWindow = false;
+            if (previewRect != null)
+            {
+                SetWindowRect(
+                    previewRect.anchoredPosition.x,
+                    previewRect.anchoredPosition.y,
+                    previewRect.sizeDelta.x,
+                    resizeRt: wasResize,
+                    savePrefs: true);
+            }
+        }
+
+        private void ResizeRenderTextureToMatch(float canvasSize)
+        {
+            float sf = Mathf.Max(0.25f, GetCanvasScaleFactor());
+            int targetPx = Mathf.Clamp(Mathf.RoundToInt(canvasSize * sf), 256, 1024);
+            if (previewTexture != null && previewTexture.width == targetPx && previewTexture.height == targetPx)
+            {
+                return;
+            }
+
+            if (previewTexture != null)
+            {
+                if (endoscopeCamera != null && endoscopeCamera.targetTexture == previewTexture) endoscopeCamera.targetTexture = null;
+                if (mainCamera != null && mainCamera.targetTexture == previewTexture) mainCamera.targetTexture = null;
+                previewTexture.Release();
+                Destroy(previewTexture);
+                previewTexture = null;
+            }
+
+            renderTextureSize = targetPx;
+            CreateRenderTexture();
+            ApplyCameraRouting();
+        }
+
+        private sealed class WindowPointerHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            private EndoscopeCameraRig owner;
+            private bool isResize;
+            private bool active;
+
+            public void Init(EndoscopeCameraRig rig, bool isResize, bool movePanel)
+            {
+                owner = rig;
+                this.isResize = isResize;
+                active = movePanel;
+            }
+
+            public void OnPointerDown(PointerEventData eventData)
+            {
+                if (!active || owner == null) return;
+                owner.BeginWindowDrag(isResize);
+            }
+
+            public void OnPointerUp(PointerEventData eventData)
+            {
+                IsPointerBusyOnWindow = false;
+            }
+
+            public void OnBeginDrag(PointerEventData eventData)
+            {
+                if (!active || owner == null) return;
+                owner.BeginWindowDrag(isResize);
+            }
+
+            public void OnDrag(PointerEventData eventData)
+            {
+                if (!active || owner == null) return;
+                if (isResize) owner.DragWindowResize(eventData.delta);
+                else owner.DragWindowMove(eventData.delta);
+            }
+
+            public void OnEndDrag(PointerEventData eventData)
+            {
+                if (!active || owner == null) return;
+                owner.EndWindowDrag(isResize);
             }
         }
     }
