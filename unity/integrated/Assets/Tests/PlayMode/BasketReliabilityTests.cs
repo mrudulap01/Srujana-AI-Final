@@ -433,5 +433,56 @@ namespace SurgiTwin.Tests.PlayMode
             Assert.LessOrEqual(Math.Abs(initialMm3 - accounted), 0.01,
                 $"T7: Volume accounting mismatch: initial={initialMm3:F4}, res+dust+retr={accounted:F4}");
         }
+
+        [UnityTest]
+        public IEnumerator T8_OversizeOrHeldPiece_ReleasedAtDistalExit_DropsDownAndRemovesCompletely()
+        {
+            yield return BuildScopeAndActivateBasket();
+            yield return ExtendAndOpenBasket(0.004f, 0.90f);
+
+            StoneBody piece = SpawnVoxelStone(CagePoint(0.5f), Vector3.one * 0.0035f);
+            yield return null;
+            yield return null;
+
+            FragmentManager fm = FragmentManager.Instance;
+            double initialMm3 = fm.InitialVolumeMm3;
+
+            yield return CloseBasketSlowly();
+            Assert.AreEqual(1, basket.HeldCount, "3.5 mm piece should be gripped.");
+
+            // Pull down to distal extraction limit (1 cm)
+            float deadline = Time.realtimeSinceStartup + 4f;
+            while (Time.realtimeSinceStartup < deadline && scope.Depth > basket.extractionDepthM + 0.001f)
+            {
+                QueueKeys(Key.S);
+                yield return null;
+            }
+            QueueKeys();
+            yield return null;
+            Assert.AreEqual(0, basket.RetrievedCount, "Oversize piece remains held until released at exit.");
+
+            // Release via ReleaseAllHeld (or holding R) -> must drop downward off screen and be completely destroyed
+            float startY = piece.transform.position.y;
+            basket.ReleaseAllHeld();
+            yield return null;
+
+            Assert.AreEqual(0, basket.HeldCount);
+            Assert.IsTrue(piece != null && piece.IsDroppingOut, "Piece released at exit should enter drop-out fall mode.");
+
+            float dropDeadline = Time.realtimeSinceStartup + 2.5f;
+            float minY = startY;
+            while (Time.realtimeSinceStartup < dropDeadline && piece != null)
+            {
+                minY = Mathf.Min(minY, piece.transform.position.y);
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.IsTrue(piece == null, "Dropped stone should be completely destroyed after falling off screen.");
+            Assert.Less(minY, startY - 0.03f, "Dropped stone must visibly fall downward (-Y) before removal.");
+            Assert.AreEqual(1, basket.RetrievedCount, "Dropped stone must count as retrieved.");
+            double accounted = fm.ResidualVolumeMm3 + fm.DustVolumeMm3 + fm.RetrievedVolumeMm3;
+            Assert.LessOrEqual(Math.Abs(initialMm3 - accounted), 0.01,
+                $"Volume accounting mismatch after drop-out: initial={initialMm3:F4}, res+dust+retr={accounted:F4}");
+        }
     }
 }

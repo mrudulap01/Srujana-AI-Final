@@ -512,12 +512,12 @@ namespace SurgiTwin.EditorTools
             dCg.interactable = false;
             dCg.blocksRaycasts = false;
 
-            // Drawer Sticky Header (top 148 px; leaves X=[16,60], Y=[-16,-60] clear for HamburgerButton/X)
+            // Drawer Sticky Header (top 154 px; leaves X=[16,60], Y=[-16,-60] clear for HamburgerButton/X)
             GameObject hdrGo = EnsureUiChild(drawerGo.transform, "DrawerHeader", typeof(RectTransform), typeof(Image));
             var hdrRt = hdrGo.GetComponent<RectTransform>();
             hdrRt.anchorMin = new Vector2(0f, 1f); hdrRt.anchorMax = new Vector2(1f, 1f);
             hdrRt.pivot = new Vector2(0.5f, 1f);
-            hdrRt.sizeDelta = new Vector2(0f, 152f);
+            hdrRt.sizeDelta = new Vector2(0f, 158f);
             hdrRt.anchoredPosition = Vector2.zero;
             hdrGo.GetComponent<Image>().color = new Color(0.055f, 0.095f, 0.215f, 1f);
 
@@ -535,15 +535,15 @@ namespace SurgiTwin.EditorTools
             htTmp.alignment = TextAlignmentOptions.MidlineLeft;
             htTmp.raycastTarget = false;
 
-            TMP_Text statusTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderStatusText", -62f, -100f, 12.5f, SurgiTwinBuildMenu.ColorCyanAccent, "Patient: - | Study: -");
-            TMP_Text synthTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderSyntheticText", -100f, -124f, 11.5f, new Color(1f, 0.80f, 0.28f, 1f), "");
-            TMP_Text phTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderPlaceholderText", -124f, -150f, 11.5f, new Color(0.65f, 0.92f, 1f, 1f), "GENERIC PLACEHOLDER lumen - not from the CT");
+            TMP_Text statusTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderStatusText", -62f, -104f, 12.5f, SurgiTwinBuildMenu.ColorCyanAccent, "Patient: - | Study: -");
+            TMP_Text synthTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderSyntheticText", -104f, -130f, 11.5f, new Color(1f, 0.80f, 0.28f, 1f), "");
+            TMP_Text phTmp = EnsureHeaderInfoText(hdrGo.transform, "HeaderPlaceholderText", -130f, -156f, 11.5f, new Color(0.65f, 0.92f, 1f, 1f), "GENERIC PLACEHOLDER lumen - not from the CT");
 
             // ScrollRect filling drawer below header
             GameObject scrollGo = EnsureUiChild(drawerGo.transform, "DrawerScroll", typeof(RectTransform), typeof(ScrollRect));
             var srRt = scrollGo.GetComponent<RectTransform>();
             srRt.anchorMin = Vector2.zero; srRt.anchorMax = Vector2.one;
-            srRt.offsetMin = new Vector2(8f, 8f); srRt.offsetMax = new Vector2(-8f, -156f);
+            srRt.offsetMin = new Vector2(8f, 8f); srRt.offsetMax = new Vector2(-10f, -162f);
 
             GameObject vpGo = EnsureUiChild(scrollGo.transform, "Viewport", typeof(RectTransform), typeof(RectMask2D));
             var vpRt = vpGo.GetComponent<RectTransform>();

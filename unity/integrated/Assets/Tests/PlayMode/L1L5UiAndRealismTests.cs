@@ -216,5 +216,54 @@ namespace SurgiTwin.Tests.PlayMode
 
             resetWin.Invoke(rig, null);
         }
+
+        [UnityTest]
+        public IEnumerator SidePanel_LightDarkTheme_Resize_AndStructuresTabWork()
+        {
+            yield return WaitForSceneReady();
+
+            Type panelType = Type.GetType("SurgiTwin.Surgical.SimulationControlPanel, Assembly-CSharp");
+            Assert.NotNull(panelType);
+            object panel = Object.FindFirstObjectByType(panelType, FindObjectsInactive.Include);
+            Assert.NotNull(panel);
+
+            // 1. Theme toggle: Light mode turns MainCamera light and reverts cleanly to Dark
+            MethodInfo setTheme = panelType.GetMethod("SetLightTheme");
+            PropertyInfo isLightProp = panelType.GetProperty("IsLightTheme");
+            setTheme.Invoke(panel, new object[] { true });
+            Assert.IsTrue((bool)isLightProp.GetValue(panel));
+            Assert.Greater(Camera.main.backgroundColor.r, 0.7f, "Light mode background must be bright neutral.");
+            setTheme.Invoke(panel, new object[] { false });
+            Assert.IsFalse((bool)isLightProp.GetValue(panel));
+            Assert.Less(Camera.main.backgroundColor.r, 0.2f, "Dark mode background must be dark neutral.");
+
+            // 2. Drawer resize clamps cleanly and persists
+            MethodInfo setWidth = panelType.GetMethod("SetDrawerWidth");
+            MethodInfo resetWidth = panelType.GetMethod("ResetDrawerWidth");
+            PropertyInfo widthProp = panelType.GetProperty("DrawerWidth");
+            setWidth.Invoke(panel, new object[] { 999f, false });
+            float maxClamped = (float)widthProp.GetValue(panel);
+            Assert.LessOrEqual(maxClamped, 620.5f);
+            setWidth.Invoke(panel, new object[] { 100f, false });
+            Assert.AreEqual(320f, (float)widthProp.GetValue(panel), 0.5f);
+            resetWidth.Invoke(panel, null);
+
+            // 3. Structures accordion shows active structure toggles once opened
+            MethodInfo setExpanded = panelType.GetMethod("SetExpanded");
+            MethodInfo openAcc = panelType.GetMethod("OpenAccordion");
+            Type accEnum = panelType.GetNestedType("AccordionSection");
+            object structsVal = Enum.Parse(accEnum, "Structures");
+            setExpanded.Invoke(panel, new object[] { true });
+            openAcc.Invoke(panel, new object[] { structsVal });
+            yield return null;
+
+            PropertyInfo hostProp = panelType.GetProperty("StructuresListHost");
+            var host = (RectTransform)hostProp.GetValue(panel);
+            Assert.NotNull(host);
+            var toggles = host.GetComponentsInChildren<UnityEngine.UI.Toggle>(false);
+            Assert.GreaterOrEqual(toggles.Length, 1, "3. Structures accordion must display active structure visibility rows.");
+
+            setExpanded.Invoke(panel, new object[] { false });
+        }
     }
 }

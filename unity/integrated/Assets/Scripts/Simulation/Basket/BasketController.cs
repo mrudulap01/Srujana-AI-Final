@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using SurgiTwin.Simulation.Anatomy;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
@@ -193,20 +194,47 @@ namespace SurgiTwin.Simulation.Basket
         public void ReleaseAllHeld()
         {
             if (held.Count == 0) return;
+            int droppedCount = 0;
             for (int i = held.Count - 1; i >= 0; i--)
             {
                 Held h = held[i];
                 held.RemoveAt(i);
                 if (h.body != null)
                 {
-                    h.body.Release();
+                    if (IsAtDistalExit(h.body))
+                    {
+                        droppedCount++;
+                        h.body.ReleaseAndDropOut(CompleteDroppedRetrieval);
+                    }
+                    else
+                    {
+                        h.body.Release();
+                    }
                     if (FragmentReleased != null) FragmentReleased(h.body);
                 }
             }
             HasOversizedHeld = false;
             LargestHeldSizeM = 0f;
             if (scope != null) scope.minDepth = defaultMinDepth;
-            Say("Released held fragment(s).");
+            Say(droppedCount > 0 ? "Released piece(s) at exit — dropping out." : "Released held fragment(s).");
+        }
+
+        bool IsAtDistalExit(StoneBody b)
+        {
+            if (scope != null && scope.Depth <= extractionDepthM + 0.015f) return true;
+            if (b != null && LumenGuard.Current != null && !LumenGuard.Current.IsInsideLumen(b.transform.position)) return true;
+            return false;
+        }
+
+        void CompleteDroppedRetrieval(StoneBody b)
+        {
+            if (b == null) return;
+            string id = b.name;
+            float vol = b.VolumeMm3;
+            RetrievedCount++;
+            RetrievedVolumeMm3 += vol;
+            if (FragmentRetrieved != null) FragmentRetrieved(id, vol);
+            Say("Extracted " + id + " (" + vol.ToString("F1") + " mm3).");
         }
 
         // ------------------------------------------------------------------
@@ -512,9 +540,17 @@ namespace SurgiTwin.Simulation.Basket
                 {
                     StoneBody b = h.body;
                     held.RemoveAt(i);
-                    b.Release();
+                    if (IsAtDistalExit(b))
+                    {
+                        b.ReleaseAndDropOut(CompleteDroppedRetrieval);
+                        Say("Released " + b.name + " at exit — dropping out.");
+                    }
+                    else
+                    {
+                        b.Release();
+                        Say("Released " + b.name + ".");
+                    }
                     if (FragmentReleased != null) FragmentReleased(b);
-                    Say("Released " + b.name + ".");
                 }
             }
         }

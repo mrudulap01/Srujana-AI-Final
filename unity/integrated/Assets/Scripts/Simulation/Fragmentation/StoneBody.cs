@@ -17,6 +17,7 @@ namespace SurgiTwin.Simulation.Fragmentation
         public float meanHu;
 
         public bool IsRetrieved { get; private set; }
+        public bool IsDroppingOut { get; private set; }
         public FragmentStatus Status { get; private set; }
         public float AbsorbedEnergyJ { get; private set; }
         public int VoxelCount { get { return voxels == null ? 0 : voxels.Count; } }
@@ -51,6 +52,8 @@ namespace SurgiTwin.Simulation.Fragmentation
         Rigidbody rbBody;
         Vector3 spawnPoint, lastSafePos;
         bool hasSafe, escaped, warnedGuard;
+        float dropOriginY, dropElapsedS;
+        Action<StoneBody> onDropOutComplete;
 
         static int fragmentLayer = -2;
 
@@ -266,12 +269,48 @@ namespace SurgiTwin.Simulation.Fragmentation
                 rb.WakeUp();
                 rbBody = rb;
             }
+            IsDroppingOut = false;
+            onDropOutComplete = null;
             isFragment = true;
             spawnPoint = transform.position;
             escaped = false;
             ILumenBounds lumen = LumenGuard.Current;
             hasSafe = lumen == null || lumen.IsInsideLumen(transform.position);
             lastSafePos = transform.position;
+            Status = FragmentStatus.InSitu;
+        }
+
+        /// <summary>
+        /// Releases a piece at the distal ureter exit so it visibly drops straight down off the screen
+        /// without snapping back into the ureter wall guard, then removes and accounts it as retrieved.
+        /// </summary>
+        public void ReleaseAndDropOut(Action<StoneBody> onDropCompleted = null)
+        {
+            if (Status != FragmentStatus.Captured || IsRetrieved) return;
+            if (col != null) col.enabled = false;
+            Rigidbody rb = GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.isKinematic = false;
+                rb.useGravity = false;
+                rb.linearDamping = 1.0f;
+                rb.angularDamping = 2.0f;
+                rb.sleepThreshold = 0f;
+                rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rb.mass = Mathf.Max(1e-6f, grid != null && voxels != null
+                    ? grid.VolumeM3(voxels.Count) * FragmentManager.Instance.settings.densityKgM3
+                    : 0.001f);
+                rb.linearVelocity = Vector3.down * 0.12f;
+                rb.WakeUp();
+                rbBody = rb;
+            }
+            IsDroppingOut = true;
+            dropOriginY = transform.position.y;
+            dropElapsedS = 0f;
+            onDropOutComplete = onDropCompleted;
+            isFragment = true;
+            spawnPoint = transform.position;
+            escaped = false;
             Status = FragmentStatus.InSitu;
         }
 
@@ -283,6 +322,19 @@ namespace SurgiTwin.Simulation.Fragmentation
             if (!isFragment || IsRetrieved || escaped) return;
             if (rbBody == null) rbBody = GetComponent<Rigidbody>();
             if (rbBody == null || rbBody.isKinematic) return;      // a captured piece is kinematic
+
+            if (IsDroppingOut)
+            {
+                dropElapsedS += Time.fixedDeltaTime;
+                rbBody.AddForce(Vector3.down * 1.8f, ForceMode.Acceleration);
+                if (dropElapsedS >= 0.85f || (dropOriginY - rbBody.position.y) >= 0.14f)
+                {
+                    MarkRetrieved();
+                    onDropOutComplete?.Invoke(this);
+                    Destroy(gameObject);
+                }
+                return;
+            }
 
             FragmentationSettings s = FragmentManager.Instance.settings;
             if (s.gravityDirection.sqrMagnitude > 1e-6f)

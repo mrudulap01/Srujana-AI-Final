@@ -222,6 +222,7 @@ namespace SurgiTwin.CameraControl
         private bool IsPointerOverUI()
         {
             if (SurgiTwin.Surgical.EndoscopeCameraRig.IsPointerBusyOnWindow) return true;
+            if (SurgiTwin.Surgical.SimulationControlPanel.IsPointerBusyOnPanel) return true;
             return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         }
 
