@@ -19,7 +19,7 @@ namespace SurgiTwin.Simulation.Anatomy
     /// Keep this object at position 0, rotation 0, scale 1, and keep it EMPTY (it owns its children).
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public class PatientModelLoader : MonoBehaviour, ILumenBounds
+    public class PatientModelLoader : MonoBehaviour, ISphereLumenBounds
     {
         [Header("Package")]
         [Tooltip("Folder with centerlines.json + metadata.json. Relative to Assets/, or an absolute path.")]
@@ -71,6 +71,21 @@ namespace SurgiTwin.Simulation.Anatomy
         {
             if (Lumen == null) return true;
             return Lumen.Contains(transform.InverseTransformPoint(worldPoint), 0.0003f);
+        }
+
+        /// <summary>True when a sphere of radiusM around worldPoint fits inside the navigable lumen.</summary>
+        public bool IsSphereInsideLumen(Vector3 worldPoint, float radiusM)
+        {
+            if (Lumen == null) return true;
+            return Lumen.ContainsSphere(transform.InverseTransformPoint(worldPoint), radiusM);
+        }
+
+        /// <summary>Pulls worldPoint radially inward so a sphere of radiusM remains inside the lumen.</summary>
+        public Vector3 ClampInsideLumen(Vector3 worldPoint, float radiusM)
+        {
+            if (Lumen == null) return worldPoint;
+            Vector3 localClamped = Lumen.ClampInsideSphere(transform.InverseTransformPoint(worldPoint), radiusM);
+            return transform.TransformPoint(localClamped);
         }
 
         [ContextMenu("Load Patient Model (Play mode only)")]

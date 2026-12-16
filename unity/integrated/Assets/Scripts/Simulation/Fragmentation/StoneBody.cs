@@ -32,6 +32,7 @@ namespace SurgiTwin.Simulation.Fragmentation
         int preCaptureLayer = -1;
 
         public bool smoothDisplay = true;
+        public bool enforceRadiusContainment = true;
 
         Mesh cachedExtentMesh;
         Vector3 cachedExtentScale;
@@ -144,6 +145,26 @@ namespace SurgiTwin.Simulation.Fragmentation
             spawnPoint = transform.position;
             hasSafe = false;
             RebuildMesh();
+            if (LumenGuard.Current != null)
+            {
+                if (enforceRadiusContainment && LumenGuard.Current is ISphereLumenBounds sb)
+                {
+                    float guardR = Mathf.Clamp(MaxExtentM * 0.45f, 0.0002f, 0.005f);
+                    if (!sb.IsSphereInsideLumen(transform.position, guardR))
+                    {
+                        Vector3 clamped = sb.ClampInsideLumen(transform.position, guardR);
+                        transform.position = clamped;
+                        spawnPoint = clamped;
+                    }
+                    hasSafe = sb.IsSphereInsideLumen(transform.position, guardR);
+                    if (hasSafe) lastSafePos = transform.position;
+                }
+                else if (LumenGuard.Current.IsInsideLumen(transform.position))
+                {
+                    lastSafePos = transform.position;
+                    hasSafe = true;
+                }
+            }
             Register();
         }
 
@@ -341,27 +362,79 @@ namespace SurgiTwin.Simulation.Fragmentation
                 rbBody.AddForce(s.gravityDirection.normalized * s.effectiveGravity, ForceMode.Acceleration);
 
             // wall guard: the lumen wall has no thickness, so a piece can slip through it.
-            // If its centre is outside the lumen, put it back where it was last inside.
+            // Keep the full fragment radius inside the lumen so pieces do not poke out of the wall.
             ILumenBounds lumen = LumenGuard.Current;
             Vector3 pos = rbBody.position;
             if (lumen != null)
             {
-                if (lumen.IsInsideLumen(pos))
+                if (enforceRadiusContainment && lumen is ISphereLumenBounds sphereLumen)
                 {
-                    lastSafePos = pos;
-                    hasSafe = true;
-                }
-                else if (hasSafe)
-                {
-                    rbBody.position = lastSafePos;
-                    rbBody.linearVelocity = Vector3.zero;
-                    rbBody.angularVelocity = Vector3.zero;
-                    if (!warnedGuard)
+                    float guardRadius = Mathf.Clamp(MaxExtentM * 0.45f, 0.0002f, 0.005f);
+                    if (sphereLumen.IsSphereInsideLumen(pos, guardRadius))
                     {
-                        warnedGuard = true;
-                        Debug.LogWarning("Fragment '" + name + "' crossed the lumen wall and was put back inside.");
+                        lastSafePos = pos;
+                        hasSafe = true;
                     }
-                    return;
+                    else
+                    {
+                        Vector3 clamped = sphereLumen.ClampInsideLumen(pos, guardRadius);
+                        if (!sphereLumen.IsSphereInsideLumen(clamped, guardRadius) && hasSafe)
+                        {
+                            rbBody.position = lastSafePos;
+                            rbBody.linearVelocity = Vector3.zero;
+                            rbBody.angularVelocity = Vector3.zero;
+                        }
+                        else
+                        {
+                            Vector3 inward = clamped - pos;
+                            if (inward.sqrMagnitude > 1e-12f)
+                            {
+                                rbBody.position = clamped;
+                                Vector3 vel = rbBody.linearVelocity;
+                                Vector3 outDir = (-inward).normalized;
+                                float outSpd = Vector3.Dot(vel, outDir);
+                                if (outSpd > 0f) rbBody.linearVelocity = vel - outDir * outSpd;
+                                rbBody.angularVelocity *= 0.5f;
+                            }
+                            else if (hasSafe)
+                            {
+                                rbBody.position = lastSafePos;
+                                rbBody.linearVelocity = Vector3.zero;
+                                rbBody.angularVelocity = Vector3.zero;
+                            }
+                            if (sphereLumen.IsSphereInsideLumen(rbBody.position, guardRadius))
+                            {
+                                lastSafePos = rbBody.position;
+                                hasSafe = true;
+                            }
+                        }
+                        if (!warnedGuard)
+                        {
+                            warnedGuard = true;
+                            Debug.LogWarning("Fragment '" + name + "' reached the lumen wall and was kept inside.");
+                        }
+                        return;
+                    }
+                }
+                else
+                {
+                    if (lumen.IsInsideLumen(pos))
+                    {
+                        lastSafePos = pos;
+                        hasSafe = true;
+                    }
+                    else if (hasSafe)
+                    {
+                        rbBody.position = lastSafePos;
+                        rbBody.linearVelocity = Vector3.zero;
+                        rbBody.angularVelocity = Vector3.zero;
+                        if (!warnedGuard)
+                        {
+                            warnedGuard = true;
+                            Debug.LogWarning("Fragment '" + name + "' crossed the lumen wall and was put back inside.");
+                        }
+                        return;
+                    }
                 }
             }
 

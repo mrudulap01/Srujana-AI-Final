@@ -56,12 +56,105 @@ namespace SurgiTwin.Simulation.Anatomy
                     Vector3 ab = pts[i + 1] - a;
                     float den = ab.sqrMagnitude;
                     if (den < 1e-14f) continue;
-                    float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / den);
+                    float rawT = Vector3.Dot(p - a, ab) / den;
+                    if (rawT > 1f && i < pts.Length - 2 && rad[i + 1] < rad[i] - 1e-4f) continue;
+                    float t = Mathf.Clamp01(rawT);
                     float lim = Mathf.Lerp(rad[i], rad[i + 1], t) + tolerance;
                     if ((p - (a + ab * t)).sqrMagnitude <= lim * lim) return true;
                 }
             }
             return false;
+        }
+
+        /// <summary>Signed distance (m) from p to the lumen wall boundary: positive inside, negative outside.</summary>
+        public float SignedClearance(Vector3 p)
+        {
+            float best = float.NegativeInfinity;
+            if (hubRadius > 0f)
+            {
+                float c = hubRadius - Vector3.Distance(p, hub);
+                if (c > best) best = c;
+            }
+            for (int k = 0; k < tubePts.Count; k++)
+            {
+                Vector3[] pts = tubePts[k];
+                float[] rad = tubeRad[k];
+                for (int i = 0; i < pts.Length - 1; i++)
+                {
+                    Vector3 a = pts[i];
+                    Vector3 ab = pts[i + 1] - a;
+                    float den = ab.sqrMagnitude;
+                    if (den < 1e-14f) continue;
+                    float rawT = Vector3.Dot(p - a, ab) / den;
+                    if (rawT > 1f && i < pts.Length - 2 && rad[i + 1] < rad[i] - 1e-4f) continue;
+                    float t = Mathf.Clamp01(rawT);
+                    float lim = Mathf.Lerp(rad[i], rad[i + 1], t);
+                    float c = lim - Vector3.Distance(p, a + ab * t);
+                    if (c > best) best = c;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>True when a sphere of radius around p fits inside the lumen.</summary>
+        public bool ContainsSphere(Vector3 p, float radius)
+        {
+            return SignedClearance(p) >= radius;
+        }
+
+        /// <summary>
+        /// Pulls p radially inward toward the nearest lumen axis/hub so a sphere of radius fits inside
+        /// (or rests on the centerline if the local lumen radius is smaller than radius).
+        /// </summary>
+        public Vector3 ClampInsideSphere(Vector3 p, float radius)
+        {
+            Vector3 bestCenter = p;
+            float bestClearance = float.NegativeInfinity;
+            float bestR = 0f;
+
+            if (hubRadius > 0f)
+            {
+                float c = hubRadius - Vector3.Distance(p, hub);
+                if (c > bestClearance)
+                {
+                    bestClearance = c;
+                    bestCenter = hub;
+                    bestR = hubRadius;
+                }
+            }
+
+            for (int k = 0; k < tubePts.Count; k++)
+            {
+                Vector3[] pts = tubePts[k];
+                float[] rad = tubeRad[k];
+                for (int i = 0; i < pts.Length - 1; i++)
+                {
+                    Vector3 a = pts[i];
+                    Vector3 ab = pts[i + 1] - a;
+                    float den = ab.sqrMagnitude;
+                    if (den < 1e-14f) continue;
+                    float rawT = Vector3.Dot(p - a, ab) / den;
+                    if (rawT > 1f && i < pts.Length - 2 && rad[i + 1] < rad[i] - 1e-4f) continue;
+                    float t = Mathf.Clamp01(rawT);
+                    Vector3 closest = a + ab * t;
+                    float r = Mathf.Lerp(rad[i], rad[i + 1], t);
+                    float c = r - Vector3.Distance(p, closest);
+                    if (c > bestClearance)
+                    {
+                        bestClearance = c;
+                        bestCenter = closest;
+                        bestR = r;
+                    }
+                }
+            }
+
+            if (bestClearance >= radius || bestClearance == float.NegativeInfinity) return p;
+
+            float maxOffset = Mathf.Max(0f, bestR - radius);
+            Vector3 radial = p - bestCenter;
+            float dist = radial.magnitude;
+            if (dist <= 1e-7f) return bestCenter;
+            return bestCenter + radial * (maxOffset / dist);
         }
 
         /// <summary>Is p inside any part other than 'self' (self = -1 means the hub sphere itself)?</summary>
@@ -79,6 +172,9 @@ namespace SurgiTwin.Simulation.Anatomy
 
     public static class LumenBuilder
     {
+        /// <summary>When true, uses smooth tapered calyceal dome enclosure and seamless centroid junction culling.</summary>
+        public static bool smoothLumenGeometry = true;
+
         /// <summary>Resamples a polyline (and its radii) to an even spacing. Both end points are kept exactly.</summary>
         public static void Resample(Vector3[] pts, float[] rad, float spacing, out Vector3[] outPts, out float[] outRad)
         {
@@ -115,23 +211,65 @@ namespace SurgiTwin.Simulation.Anatomy
             if (tangent.sqrMagnitude < 1e-12f) return;
             tangent.Normalize();
 
+            if (!smoothLumenGeometry)
+            {
+                var rLegacy = (float[])rad.Clone();
+                float fromEndLegacy = 0f;
+                for (int i = n - 1; i >= 0; i--)
+                {
+                    if (i < n - 1) fromEndLegacy += Vector3.Distance(pts[i], pts[i + 1]);
+                    if (fromEndLegacy > 2f * enclose) break;
+                    rLegacy[i] = Mathf.Max(rLegacy[i], enclose);
+                }
+
+                var npLegacy = new List<Vector3>(pts);
+                var nrLegacy = new List<float>(rLegacy);
+                int extraLegacy = Mathf.CeilToInt(enclose / 0.002f);
+                for (int k = 1; k <= extraLegacy; k++)
+                {
+                    float d = Mathf.Min(k * 0.002f, enclose);
+                    npLegacy.Add(pts[n - 1] + tangent * d);
+                    nrLegacy.Add(enclose);
+                }
+                pts = npLegacy.ToArray();
+                rad = nrLegacy.ToArray();
+                return;
+            }
+
+            float totalLen = 0f;
+            var fromEnd = new float[n];
+            for (int i = n - 2; i >= 0; i--)
+            {
+                totalLen += Vector3.Distance(pts[i], pts[i + 1]);
+                fromEnd[i] = totalLen;
+            }
+
+            float flareLen = Mathf.Max(0.002f, Mathf.Min(totalLen * 0.78f, 1.5f * enclose));
             var r = (float[])rad.Clone();
-            float fromEnd = 0f;
             for (int i = n - 1; i >= 0; i--)
             {
-                if (i < n - 1) fromEnd += Vector3.Distance(pts[i], pts[i + 1]);
-                if (fromEnd > 2f * enclose) break;
-                r[i] = Mathf.Max(r[i], enclose);
+                float d = fromEnd[i];
+                float sphereR = d < enclose ? Mathf.Sqrt(Mathf.Max(0f, enclose * enclose - d * d)) : 0f;
+                float taperR = 0f;
+                if (d < flareLen)
+                {
+                    float u = 1f - d / flareLen;
+                    float s = u * u * (3f - 2f * u);
+                    taperR = Mathf.Lerp(rad[i], enclose, s);
+                }
+                r[i] = Mathf.Max(r[i], sphereR, taperR);
             }
 
             var np = new List<Vector3>(pts);
             var nr = new List<float>(r);
-            int extra = Mathf.CeilToInt(enclose / 0.002f);
+            int extra = Mathf.Max(8, Mathf.CeilToInt(enclose / 0.001f));
             for (int k = 1; k <= extra; k++)
             {
-                float d = Mathf.Min(k * 0.002f, enclose);
+                float angle = (Mathf.PI * 0.5f) * k / extra;
+                float d = Mathf.Sin(angle) * enclose;
+                float domeR = Mathf.Max(0.0003f, Mathf.Cos(angle) * enclose);
                 np.Add(pts[n - 1] + tangent * d);
-                nr.Add(enclose);
+                nr.Add(domeR);
             }
             pts = np.ToArray();
             rad = nr.ToArray();
@@ -244,9 +382,17 @@ namespace SurgiTwin.Simulation.Anatomy
             Vector3 pa = v[a], pb = v[b], pc = v[c];
             if ((pa - pb).sqrMagnitude < 1e-14f || (pb - pc).sqrMagnitude < 1e-14f || (pa - pc).sqrMagnitude < 1e-14f)
                 return;     // degenerate (sphere poles)
-            if (f.InsideOther((pa + pb + pc) / 3f, self) || f.InsideOther(pa, self) ||
-                f.InsideOther(pb, self) || f.InsideOther(pc, self))
-                return;     // this piece of wall is inside another part of the lumen
+            if (smoothLumenGeometry)
+            {
+                if (f.InsideOther((pa + pb + pc) / 3f, self))
+                    return; // centroid culling prevents black gaps at junctions while still trimming interior overlaps
+            }
+            else
+            {
+                if (f.InsideOther((pa + pb + pc) / 3f, self) || f.InsideOther(pa, self) ||
+                    f.InsideOther(pb, self) || f.InsideOther(pc, self))
+                    return; // this piece of wall is inside another part of the lumen
+            }
             tris.Add(a); tris.Add(b); tris.Add(c);
         }
 

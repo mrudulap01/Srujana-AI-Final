@@ -8,6 +8,13 @@ namespace SurgiTwin.Simulation.Fragmentation
         bool IsInsideLumen(Vector3 worldPoint);
     }
 
+    /// <summary>Optional extended bounds supporting sphere/fragment-radius containment inside the lumen.</summary>
+    public interface ISphereLumenBounds : ILumenBounds
+    {
+        bool IsSphereInsideLumen(Vector3 worldPoint, float radiusM);
+        Vector3 ClampInsideLumen(Vector3 worldPoint, float radiusM);
+    }
+
     public static class LumenGuard
     {
         public static ILumenBounds Current;

@@ -15,6 +15,7 @@ namespace SurgiTwin.Simulation.Fragmentation
     public class FragmentPusher : MonoBehaviour
     {
         public bool pushingEnabled = true;
+        public bool enforceRadiusContainment = true;
         public float maxPushPerStepM = 0.004f;
         public float tipProbeRadiusM = 0.0018f;
         public float capsuleMarginM = 0.0002f;
@@ -144,18 +145,21 @@ namespace SurgiTwin.Simulation.Fragmentation
                 float step = Mathf.Min(distance + 0.0003f, maxPushPerStepM);
                 Vector3 delta = dir * step;
                 Vector3 candidate = fragCol.transform.position + delta;
+                float fragRadius = enforceRadiusContainment ? Mathf.Clamp(body.MaxExtentM * 0.45f, 0.0002f, 0.005f) : 0f;
 
-                if (lumen != null && !lumen.IsInsideLumen(candidate))
+                if (lumen != null && !IsCandidateInside(lumen, candidate, fragRadius))
                 {
                     Vector3 tangent = Vector3.Cross(probe.transform.forward, Vector3.up);
                     if (tangent.sqrMagnitude < 1e-6f) tangent = Vector3.right;
                     tangent.Normalize();
                     Vector3 sideCandidate = fragCol.transform.position + tangent * step;
-                    if (lumen.IsInsideLumen(sideCandidate)) candidate = sideCandidate;
+                    if (IsCandidateInside(lumen, sideCandidate, fragRadius)) candidate = sideCandidate;
                     else
                     {
                         sideCandidate = fragCol.transform.position - tangent * step;
-                        if (lumen.IsInsideLumen(sideCandidate)) candidate = sideCandidate;
+                        if (IsCandidateInside(lumen, sideCandidate, fragRadius)) candidate = sideCandidate;
+                        else if (enforceRadiusContainment && lumen is ISphereLumenBounds sphereLumen)
+                            candidate = sphereLumen.ClampInsideLumen(candidate, fragRadius);
                         else continue;
                     }
                 }
@@ -171,6 +175,14 @@ namespace SurgiTwin.Simulation.Fragmentation
                     body.transform.position = candidate;
                 }
             }
+        }
+
+        bool IsCandidateInside(ILumenBounds lumen, Vector3 candidate, float fragRadius)
+        {
+            if (lumen == null) return true;
+            if (enforceRadiusContainment && lumen is ISphereLumenBounds sphereLumen)
+                return sphereLumen.IsSphereInsideLumen(candidate, fragRadius);
+            return lumen.IsInsideLumen(candidate);
         }
     }
 }
