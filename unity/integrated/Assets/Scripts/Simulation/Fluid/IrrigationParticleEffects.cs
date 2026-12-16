@@ -247,7 +247,8 @@ namespace SurgiTwin.Simulation.Fluid
             go.transform.SetParent(effectsRoot.transform, false);
             go.layer = 0;
 
-            ParticleSystem ps = go.GetComponent<ParticleSystem>() ?? go.AddComponent<ParticleSystem>();
+            ParticleSystem ps = go.GetComponent<ParticleSystem>();
+            if (ps == null) ps = go.AddComponent<ParticleSystem>();
             ps.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
 
             var main = ps.main;

@@ -33,7 +33,7 @@ namespace SurgiTwin.Tests.PlayMode
         [OneTimeSetUp]
         public void BuildTempPackages()
         {
-            string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", ".."));
             string pyExe = Path.Combine(repoRoot, "kits_pipeline", ".venv", "Scripts", "python.exe");
             string ctPath = Path.Combine(repoRoot, "kits_pipeline", "data", "sample", "kits23_case_00064", "imaging.nii.gz");
             string maskPath = Path.Combine(repoRoot, "kits_pipeline", "data", "sample", "kits23_case_00064", "segmentation.nii.gz");
@@ -139,6 +139,7 @@ namespace SurgiTwin.Tests.PlayMode
                 if (spawned[i] != null) Object.DestroyImmediate(spawned[i]);
             }
             spawned.Clear();
+            LumenGuard.Current = null;
             if (FragmentManager.Existing != null) Object.DestroyImmediate(FragmentManager.Existing.gameObject);
         }
 

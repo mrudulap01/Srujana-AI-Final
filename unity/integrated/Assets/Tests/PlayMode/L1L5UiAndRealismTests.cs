@@ -3,6 +3,9 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using SurgiTwin.Simulation.Anatomy;
+using SurgiTwin.Simulation.Events;
+using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
 using UnityEngine;
@@ -86,6 +89,27 @@ namespace SurgiTwin.Tests.PlayMode
             InputSystem.settings.editorInputBehaviorInPlayMode = prevEditorInput;
 #endif
             Application.runInBackground = prevRunInBg;
+        }
+
+        [UnityTearDown]
+        public IEnumerator RestoreCleanTestScene()
+        {
+            foreach (SessionRecorder rec in Object.FindObjectsByType<SessionRecorder>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (rec != null) rec.StopRecording();
+            }
+            LumenGuard.Current = null;
+            if (FragmentManager.Existing != null) Object.DestroyImmediate(FragmentManager.Existing.gameObject);
+
+            Scene clean = SceneManager.CreateScene("PostL1CleanTestScene_" + Guid.NewGuid().ToString("N").Substring(0, 6));
+            SceneManager.SetActiveScene(clean);
+            Scene surg = SceneManager.GetSceneByName("SurgicalEnvironment");
+            if (surg.IsValid() && surg.isLoaded)
+            {
+                AsyncOperation op = SceneManager.UnloadSceneAsync(surg);
+                while (op != null && !op.isDone) yield return null;
+            }
+            yield return null;
         }
 
         private IEnumerator WaitForSceneReady()
