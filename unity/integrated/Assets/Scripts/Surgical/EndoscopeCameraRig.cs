@@ -1,3 +1,4 @@
+using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Instruments;
 using TMPro;
 using UnityEngine;
@@ -91,6 +92,7 @@ namespace SurgiTwin.Surgical
         private TMP_Text fullscreenEffectBadge;
         private float hazeAlpha;
         private Color hazeColor = new Color(0.82f, 0.76f, 0.62f, 1f);
+        private IrrigationParticleEffects cachedIrrigationFx;
 
         private Texture2D circleMaskTex;
         private Sprite circleMaskSprite;
@@ -157,7 +159,24 @@ namespace SurgiTwin.Surgical
             // Keep live Inspector edits to tint strength / light intensity / offsets applied cleanly.
             ApplyCameraLocalOffsets();
             ApplyLightSettings();
+            SyncIrrigationHazeAndEffects();
             RefreshEffectsAndVisibilityUi();
+        }
+
+        private void SyncIrrigationHazeAndEffects()
+        {
+            if (cachedIrrigationFx == null)
+            {
+                cachedIrrigationFx = tip != null
+                    ? tip.GetComponentInParent<IrrigationParticleEffects>()
+                    : FindFirstObjectByType<IrrigationParticleEffects>();
+            }
+            if (cachedIrrigationFx != null)
+            {
+                cachedIrrigationFx.SetEffectsVisible(effectsEnabled);
+                hazeAlpha = Mathf.Clamp01(effectsEnabled ? cachedIrrigationFx.HazeAlpha : 0f);
+                hazeColor = cachedIrrigationFx.HazeTint;
+            }
         }
 
         private void OnValidate()

@@ -148,6 +148,9 @@ namespace SurgiTwin.EditorTools
             fluid.ResolveDependencies();
             EditorUtility.SetDirty(fluid);
 
+            IrrigationParticleEffects irrigationFx = scope.GetComponent<IrrigationParticleEffects>() ?? scope.gameObject.AddComponent<IrrigationParticleEffects>();
+            EditorUtility.SetDirty(irrigationFx);
+
             FragmentPusher pusher = scope.GetComponent<FragmentPusher>() ?? scope.gameObject.AddComponent<FragmentPusher>();
             pusher.ResolveDependencies();
             EditorUtility.SetDirty(pusher);

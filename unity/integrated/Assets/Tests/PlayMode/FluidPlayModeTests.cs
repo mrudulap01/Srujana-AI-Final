@@ -96,5 +96,66 @@ namespace SurgiTwin.Tests.PlayMode
             Assert.IsTrue(summary.ContainsKey("min_visibility"));
             Assert.IsTrue(summary.ContainsKey("mean_flow_ml_min"));
         }
+
+        [UnityTest]
+        public IEnumerator IrrigationParticleEffects_CapsBelow300AndStopsWhenPumpOff()
+        {
+            var pathGo = new GameObject("FxPath");
+            spawned.Add(pathGo);
+            var trunk = pathGo.AddComponent<CenterlinePath>();
+            trunk.SetLocalPoints(new List<Vector3> { Vector3.zero, new Vector3(0f, 0f, 0.14f) });
+
+            var netGo = new GameObject("FxNet");
+            spawned.Add(netGo);
+            var net = netGo.AddComponent<PathNetwork>();
+            net.trunk = trunk;
+
+            var scopeGo = new GameObject("FxScope");
+            scopeGo.SetActive(false);
+            spawned.Add(scopeGo);
+            var scope = scopeGo.AddComponent<ScopeController>();
+            scope.network = net;
+            scope.path = trunk;
+            scope.showDebugHud = false;
+            scope.collisionEnabled = false;
+
+            var kit = scopeGo.AddComponent<InstrumentKit>();
+            kit.EnsureAccessories();
+
+            var fluid = scopeGo.AddComponent<FluidSimulationManager>();
+            fluid.settings = new FluidSettings { complianceM3PerPa = 1e-10f };
+            var fx = scopeGo.AddComponent<IrrigationParticleEffects>();
+            scopeGo.SetActive(true);
+            yield return null;
+
+            // Pump ON -> emission active, total live particles strictly <= 300
+            kit.irrigation.SetPump(true);
+            kit.irrigation.SetPressureCmH2O(120f);
+            fluid.Visibility.AddDustM3(2e-8f); // produce temporary dust haze
+
+            float endOn = Time.realtimeSinceStartup + 0.55f;
+            int maxObserved = 0;
+            while (Time.realtimeSinceStartup < endOn)
+            {
+                fluid.StepModel(0.02f, Time.time);
+                if (fx.TotalLiveParticles > maxObserved) maxObserved = fx.TotalLiveParticles;
+                Assert.LessOrEqual(fx.TotalLiveParticles, IrrigationParticleEffects.MaxTotalLiveParticles, "Particle count exceeded 300 cap.");
+                yield return null;
+            }
+            Assert.Greater(maxObserved, 0, "Active irrigation pump should emit visible tip/drift particles.");
+            Assert.Greater(fx.HazeAlpha, 0.01f, "Dust load should induce non-zero endoscope haze overlay.");
+            Assert.IsFalse(fx.StreamParticleSystem.collision.enabled);
+            Assert.IsFalse(fx.DriftParticleSystem.collision.enabled);
+
+            // Pump OFF -> stops and clears within 1.0 s
+            kit.irrigation.SetPump(false);
+            float endOff = Time.realtimeSinceStartup + 1.0f;
+            while (Time.realtimeSinceStartup < endOff)
+            {
+                fluid.StepModel(0.02f, Time.time);
+                yield return null;
+            }
+            Assert.AreEqual(0, fx.TotalLiveParticles, "All irrigation particles must stop/clear within 1 s when pump turns off.");
+        }
     }
 }
