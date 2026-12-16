@@ -250,6 +250,8 @@ def _build_package_from_volumes(
     min_component_voxels: int = 5,
     stone_calyx: str = "auto",
     stone_seed: int | None = None,
+    include_tumor: bool = True,
+    include_cyst: bool = True,
     notices: list[str] | None = None,
     source_volume_file: str | None = None,
     source_dataset_case: str | None = None,
@@ -308,6 +310,24 @@ def _build_package_from_volumes(
 
     if not structure_masks:
         raise ValueError("No valid anatomical structure masks could be extracted.")
+
+    operator_excluded: list[tuple[str, str]] = []
+    filtered_masks: list[tuple[str, int, np.ndarray]] = []
+    for struct_name, lbl_id, bool_mask in structure_masks:
+        struct_type, _ = _structure_type_and_side(struct_name)
+        if struct_type == "tumor" and not include_tumor:
+            pkg_notices.append(f"{struct_name} excluded by operator.")
+            operator_excluded.append((struct_name, struct_type))
+            continue
+        if struct_type == "cyst" and not include_cyst:
+            pkg_notices.append(f"{struct_name} excluded by operator.")
+            operator_excluded.append((struct_name, struct_type))
+            continue
+        filtered_masks.append((struct_name, lbl_id, bool_mask))
+
+    structure_masks = filtered_masks
+    if not structure_masks:
+        raise ValueError("All extracted structures were excluded by operator settings.")
 
     # Extract metric LPS mm meshes using existing meshing logic
     kidney_masks_zyx: dict[str, np.ndarray] = {}
@@ -590,6 +610,9 @@ def _build_package_from_volumes(
             "reason": "Not present in segmentation labels; calyceal lumen not segmented.",
         },
     ]
+    for excl_name, excl_type in operator_excluded:
+        not_available_entries.append({"type": excl_type, "reason": f"{excl_name} excluded by operator."})
+        limitations.append(f"{excl_name} ({excl_type}): excluded by operator.")
 
     centerlines_meta: dict[str, str] = {}
     if add_generic_centerlines:
@@ -713,6 +736,7 @@ def _build_package_from_volumes(
                 f"Kidneys/pathology ({extracted_desc}) come from {provenance_desc}; structures are unvalidated against an independent clinical study (validated is false).",
                 GENERIC_CENTERLINES_LIMITATION,
                 *kept_warnings,
+                *[f"{excl_name} ({excl_type}): excluded by operator." for excl_name, excl_type in operator_excluded],
                 "No independent clinical or surgical simulation validation has been performed.",
             ]
             if is_synthetic:
@@ -823,6 +847,8 @@ def build_patient_model_package(
     min_component_voxels: int = 5,
     stone_calyx: str = "auto",
     stone_seed: int | None = None,
+    include_tumor: bool = True,
+    include_cyst: bool = True,
     dataset_label: str = "KiTS23 case_00064 (public de-identified, demo only)",
 ) -> dict[str, Any]:
     """Create a Contract 2/3 glTF ``patient_model/`` package from aligned Volumes or CT/mask file paths.
@@ -852,6 +878,8 @@ def build_patient_model_package(
             min_component_voxels=min_component_voxels,
             stone_calyx=stone_calyx,
             stone_seed=stone_seed,
+            include_tumor=include_tumor,
+            include_cyst=include_cyst,
         )
 
     ct_src = Path(ct_path)
@@ -881,6 +909,8 @@ def build_patient_model_package(
         min_component_voxels=min_component_voxels,
         stone_calyx=stone_calyx,
         stone_seed=stone_seed,
+        include_tumor=include_tumor,
+        include_cyst=include_cyst,
         notices=notices,
         source_volume_file=ct_src.name,
         source_dataset_case="KiTS23 case_00064 (public, de-identified, demonstration only)"

@@ -1273,6 +1273,20 @@ def _render_simulator_link_tab(
             placeholder="Auto from Study ID",
         )
 
+    oc1, oc2 = st.columns(2)
+    with oc1:
+        sim_include_tumor = st.checkbox(
+            "Include tumour",
+            value=True,
+            key="sim_include_tumor",
+        )
+    with oc2:
+        sim_include_cyst = st.checkbox(
+            "Include cyst",
+            value=True,
+            key="sim_include_cyst",
+        )
+
     radiology_report_text: str | None = None
     if SHOW_RADIOLOGY_REPORT_UI:
         st.markdown("**Radiology report (optional)**")
@@ -1383,6 +1397,8 @@ def _render_simulator_link_tab(
                             decimate_ratio=float(ui_opts["decimate_ratio"]),
                             stone_calyx=sim_stone_calyx_label.lower(),
                             stone_seed=parsed_stone_seed,
+                            include_tumor=bool(sim_include_tumor),
+                            include_cyst=bool(sim_include_cyst),
                         )
                         for notice in pkg["metadata"].get("alignment_notices", []):
                             if "centerlines skipped" in notice.lower() or "outside the kidney mask" in notice.lower():
