@@ -44,11 +44,12 @@ namespace SurgiTwin.Surgical
 
         [Header("Tip Illumination (Anatomy & Stone layers only)")]
         [SerializeField] private bool lightEnabled = true;
-        [Range(0f, 1f)] [SerializeField] private float lightBrightness = 0.28f;
+        [Range(0f, 1f)] [SerializeField] private float lightBrightness = 0.45f;
         [Range(0f, 2f)] [SerializeField] private float spotLightIntensity = 0.0025f;
         [Range(0f, 0.5f)] [SerializeField] private float pointFillIntensity = 0.0004f;
         [SerializeField] private float spotRangeMetres = 0.06f;
         [SerializeField] private float spotAngleDeg = 90f;
+        [SerializeField] private float lightStandOffMetres = 0.18f;
         [SerializeField] private Color warmWhiteColor = new Color(1.0f, 0.96f, 0.90f, 1f);
 
         public bool LightEnabled => lightEnabled;
@@ -298,7 +299,8 @@ namespace SurgiTwin.Surgical
         public void SetLightBrightness(float normalized01)
         {
             lightBrightness = Mathf.Clamp01(normalized01);
-            if (lightBrightness > 0.001f && !lightEnabled) lightEnabled = true;
+            if (lightBrightness <= 0.005f) lightEnabled = false;
+            else if (!lightEnabled) lightEnabled = true;
             ApplyLightSettings();
         }
 
@@ -418,22 +420,35 @@ namespace SurgiTwin.Surgical
         private void ApplyLightSettings()
         {
             bool hasScope = tip != null;
-            float scale = (lightEnabled && lightBrightness > 0.001f) ? (lightBrightness * lightBrightness) : 0f;
-            bool on = hasScope && scale > 0f;
+            bool on = hasScope && lightEnabled && lightBrightness > 0.005f;
+            float b = Mathf.Clamp01(lightBrightness);
+            // Exponential perceptual curve mapped strictly above URP's 0.001 intensity cull floor for 1%..100%.
+            float curve = on ? Mathf.Pow(b, 1.8f) : 0f;
+            float spotScale = spotLightIntensity > 0f ? (spotLightIntensity / 0.0025f) : 1f;
+            float fillScale = pointFillIntensity > 0f ? (pointFillIntensity / 0.0004f) : 1f;
+            float standOff = Mathf.Max(0.05f, lightStandOffMetres);
+
             if (tipSpotLight != null)
             {
+                tipSpotLight.transform.localPosition = new Vector3(0f, 0f, -standOff);
                 tipSpotLight.enabled = on;
-                tipSpotLight.range = spotRangeMetres;
-                tipSpotLight.spotAngle = spotAngleDeg;
-                tipSpotLight.intensity = spotLightIntensity * scale;
+                tipSpotLight.range = Mathf.Max(0.08f, spotRangeMetres + standOff + 0.04f);
+                float halfViewRad = Mathf.Clamp(fieldOfView * 0.5f, 15f, 65f) * Mathf.Deg2Rad;
+                float effectiveAngle = Mathf.Clamp(Mathf.Atan(0.035f / standOff) * Mathf.Rad2Deg * 2f, 12f, 45f);
+                if (spotAngleDeg < effectiveAngle) effectiveAngle = Mathf.Max(12f, spotAngleDeg);
+                _ = halfViewRad;
+                tipSpotLight.spotAngle = effectiveAngle;
+                tipSpotLight.innerSpotAngle = effectiveAngle * 0.38f;
+                tipSpotLight.intensity = on ? Mathf.Lerp(0.002f, 0.12f * spotScale, curve) : 0f;
                 tipSpotLight.color = warmWhiteColor;
             }
 
             if (tipFillLight != null)
             {
+                tipFillLight.transform.localPosition = new Vector3(0f, 0f, -standOff);
                 tipFillLight.enabled = on;
-                tipFillLight.range = Mathf.Max(0.015f, spotRangeMetres * 0.5f);
-                tipFillLight.intensity = pointFillIntensity * 0.25f * scale;
+                tipFillLight.range = Mathf.Max(0.08f, spotRangeMetres + standOff);
+                tipFillLight.intensity = on ? Mathf.Lerp(0.0015f, 0.025f * fillScale, curve) : 0f;
                 tipFillLight.color = warmWhiteColor;
             }
         }

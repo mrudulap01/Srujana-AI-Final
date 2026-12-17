@@ -181,6 +181,9 @@ namespace SurgiTwin.EditorTools
             {
                 var rigSo = new SerializedObject(rig);
                 rigSo.FindProperty("tip").objectReferenceValue = scope.tip;
+                SerializedProperty lbProp = rigSo.FindProperty("lightBrightness");
+                if (lbProp != null && Mathf.Approximately(lbProp.floatValue, 0.28f))
+                    lbProp.floatValue = 0.45f;
                 if (Camera.main != null)
                 {
                     rigSo.FindProperty("mainCamera").objectReferenceValue = Camera.main;

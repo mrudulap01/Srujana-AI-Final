@@ -33,7 +33,7 @@ namespace SurgiTwin.Simulation.Tissue
         [Tooltip("Irritation score above which a bleed event can trigger.")]
         public float bleedStressThreshold = 1.0f;
         [Tooltip("Single/cumulative laser energy on tissue (J) above which a bleed triggers.")]
-        public float bleedLaserThresholdJ = 1.2f;
+        public float bleedLaserThresholdJ = 0.8f;
         [Tooltip("Threshold above which tissue_stress_warning is emitted.")]
         public float warningIrritationThreshold = 0.9f;
         [Tooltip("Minimum interval in seconds between repeated local warning events.")]
@@ -45,7 +45,7 @@ namespace SurgiTwin.Simulation.Tissue
         [Tooltip("Maximum cumulative active bleed rate in mm^3/s.")]
         public float bleedMaxRateMm3PerSec = 6.0f;
         [Tooltip("Natural coagulation / self-decay rate per second of active bleeding.")]
-        public float bleedSelfDecayPerSec = 0.35f;
+        public float bleedSelfDecayPerSec = 0.18f;
         [Tooltip("Additional bleed decay per (mL/min) of irrigation outflow Q.")]
         public float bleedOutflowClearancePerMlMin = 0.03f;
         [Tooltip("Fraction of bleed volume passed as obscurant to VisibilityModel.")]
@@ -57,7 +57,7 @@ namespace SurgiTwin.Simulation.Tissue
         [Tooltip("Wall decal fade lifetime in seconds.")]
         public float decalLifetimeS = 60f;
         [Tooltip("Diameter of each circular wall bleed spot in metres.")]
-        public float decalSizeM = 0.0045f;
+        public float decalSizeM = 0.0055f;
         [Tooltip("Maximum live red particles emitted by active bleeding.")]
         public int maxBleedParticles = 96;
     }
@@ -108,6 +108,7 @@ namespace SurgiTwin.Simulation.Tissue
         private readonly DecalSlot[] decalPool = new DecalSlot[DecalPoolSize];
         private readonly Dictionary<string, object> eventParamBuf = new Dictionary<string, object>(4);
         private Mesh decalQuadMesh;
+        private Texture2D softCircleTex;
         private MaterialPropertyBlock decalPropBlock;
         private ParticleSystem bleedParticles;
         private Transform visualsRoot;
@@ -154,6 +155,11 @@ namespace SurgiTwin.Simulation.Tissue
             {
                 Destroy(decalQuadMesh);
                 decalQuadMesh = null;
+            }
+            if (softCircleTex != null)
+            {
+                Destroy(softCircleTex);
+                softCircleTex = null;
             }
         }
 
@@ -376,6 +382,27 @@ namespace SurgiTwin.Simulation.Tissue
             if (bleedDecalMaterial == null)
                 bleedDecalMaterial = Resources.Load<Material>("TissueBleedDecal");
 
+            if (softCircleTex == null)
+            {
+                softCircleTex = BuildSoftDiscTexture();
+            }
+            if (bleedParticleMaterial != null)
+            {
+                if (bleedParticleMaterial.HasProperty("_BaseMap") && bleedParticleMaterial.GetTexture("_BaseMap") == null)
+                    bleedParticleMaterial.SetTexture("_BaseMap", softCircleTex);
+                if (bleedParticleMaterial.mainTexture == null)
+                    bleedParticleMaterial.mainTexture = softCircleTex;
+            }
+            if (bleedDecalMaterial != null)
+            {
+                if (bleedDecalMaterial.HasProperty("_BaseMap") && bleedDecalMaterial.GetTexture("_BaseMap") == null)
+                    bleedDecalMaterial.SetTexture("_BaseMap", softCircleTex);
+                if (bleedDecalMaterial.mainTexture == null)
+                    bleedDecalMaterial.mainTexture = softCircleTex;
+                if (bleedDecalMaterial.HasProperty("_Cull"))
+                    bleedDecalMaterial.SetFloat("_Cull", 0f);
+            }
+
             if (decalQuadMesh == null)
             {
                 decalQuadMesh = BuildQuadMesh();
@@ -418,10 +445,10 @@ namespace SurgiTwin.Simulation.Tissue
                 main.simulationSpace = ParticleSystemSimulationSpace.World;
                 main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
                 main.maxParticles = settings != null ? Mathf.Clamp(settings.maxBleedParticles, 16, 128) : 96;
-                main.startLifetime = 0.75f;
-                main.startSize = 0.0012f;
-                main.startSpeed = 0.008f;
-                main.startColor = new Color(0.76f, 0.08f, 0.08f, 0.78f);
+                main.startLifetime = 1.1f;
+                main.startSize = 0.0022f;
+                main.startSpeed = 0.011f;
+                main.startColor = new Color(0.85f, 0.06f, 0.06f, 0.90f);
 
                 var em = bleedParticles.emission;
                 em.enabled = false;
@@ -471,14 +498,14 @@ namespace SurgiTwin.Simulation.Tissue
             Vector3 nrm = toScope.sqrMagnitude > 1e-8f ? toScope.normalized : Vector3.back;
 
             ref DecalSlot ds = ref decalPool[slot];
-            float size = settings != null ? Mathf.Max(0.001f, settings.decalSizeM) : 0.0045f;
-            ds.go.transform.position = hitWorld + nrm * 0.00018f;
-            ds.go.transform.rotation = Quaternion.LookRotation(-nrm, Vector3.up);
+            float size = settings != null ? Mathf.Max(0.001f, settings.decalSizeM) : 0.0055f;
+            ds.go.transform.position = hitWorld + nrm * 0.00025f;
+            ds.go.transform.rotation = Quaternion.LookRotation(nrm, Vector3.up);
             ds.go.transform.localScale = new Vector3(size, size, size);
             ds.ageS = 0f;
             ds.active = true;
             ds.go.SetActive(true);
-            ApplyDecalAlpha(ds.renderer, 0.78f);
+            ApplyDecalAlpha(ds.renderer, 0.88f);
         }
 
         private void MoveParticleEmitter(Vector3 hitWorld)
@@ -486,7 +513,10 @@ namespace SurgiTwin.Simulation.Tissue
             EnsureVisuals();
             if (bleedParticles != null)
             {
-                bleedParticles.transform.position = hitWorld;
+                Vector3 viewPos = scope != null && scope.tip != null ? scope.tip.position : hitWorld;
+                Vector3 toScope = viewPos - hitWorld;
+                Vector3 nrm = toScope.sqrMagnitude > 1e-8f ? toScope.normalized : Vector3.zero;
+                bleedParticles.transform.position = hitWorld + nrm * 0.0006f;
             }
         }
 
@@ -498,7 +528,7 @@ namespace SurgiTwin.Simulation.Tissue
                 var em = bleedParticles.emission;
                 if (activeCloud)
                 {
-                    float rate = Mathf.Clamp(BleedRateMm3PerSec * 14f, 4f, 48f);
+                    float rate = Mathf.Clamp(BleedRateMm3PerSec * 22f, 12f, 72f);
                     em.enabled = true;
                     em.rateOverTime = rate;
                     if (!bleedParticles.isPlaying) bleedParticles.Play(false);
@@ -553,10 +583,33 @@ namespace SurgiTwin.Simulation.Tissue
                 new Vector2(1f, 1f),
                 new Vector2(0f, 1f)
             };
-            m.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+            m.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3 };
             m.RecalculateNormals();
             m.RecalculateBounds();
             return m;
+        }
+
+        private static Texture2D BuildSoftDiscTexture()
+        {
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false)
+            {
+                name = "TissueBleedDiscTex",
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var px = new Color32[32 * 32];
+            for (int y = 0; y < 32; y++)
+            {
+                for (int x = 0; x < 32; x++)
+                {
+                    float dx = (x + 0.5f) / 16f - 1f;
+                    float dy = (y + 0.5f) / 16f - 1f;
+                    float a = Mathf.Clamp01(1f - (dx * dx + dy * dy));
+                    px[y * 32 + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(Mathf.Pow(a, 1.4f) * 255f));
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
         }
     }
 }

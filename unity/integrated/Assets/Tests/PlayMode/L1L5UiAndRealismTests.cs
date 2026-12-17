@@ -264,6 +264,35 @@ namespace SurgiTwin.Tests.PlayMode
             Assert.GreaterOrEqual(toggles.Length, 1, "3. Structures accordion must display active structure visibility rows.");
 
             setExpanded.Invoke(panel, new object[] { false });
+
+            // 4. Endoscope tip light: OFF at 0%, smooth monotonic intensity above URP 0.001f threshold for 1%..100%
+            Type rigType = Type.GetType("SurgiTwin.Surgical.EndoscopeCameraRig, Assembly-CSharp");
+            Assert.NotNull(rigType);
+            var rigComp = Object.FindFirstObjectByType(rigType, FindObjectsInactive.Include) as Component;
+            Assert.NotNull(rigComp);
+            MethodInfo setBright = rigType.GetMethod("SetLightBrightness");
+            Camera endoCam = rigType.GetProperty("EndoscopeCamera")?.GetValue(rigComp) as Camera;
+            Assert.NotNull(endoCam, "EndoscopeCamera must exist.");
+            Light spotLight = null;
+            foreach (Light l in endoCam.GetComponentsInChildren<Light>(true))
+            {
+                if (l.type == LightType.Spot) { spotLight = l; break; }
+            }
+            Assert.NotNull(spotLight, "Endoscope TipSpotLight must exist.");
+
+            setBright.Invoke(rigComp, new object[] { 0f });
+            Assert.IsFalse(spotLight.enabled, "Light must turn OFF at 0%.");
+
+            float[] pcts = { 0.02f, 0.25f, 0.63f, 0.64f, 1.0f };
+            float prevIntensity = 0f;
+            foreach (float pct in pcts)
+            {
+                setBright.Invoke(rigComp, new object[] { pct });
+                Assert.IsTrue(spotLight.enabled, $"Light must stay ON at {pct * 100f:F0}%.");
+                Assert.Greater(spotLight.intensity, 0.0011f, $"Light intensity at {pct * 100f:F0}% must stay above URP 0.001 cull floor.");
+                Assert.Greater(spotLight.intensity, prevIntensity, $"Light must grow gradually at {pct * 100f:F0}%.");
+                prevIntensity = spotLight.intensity;
+            }
         }
     }
 }

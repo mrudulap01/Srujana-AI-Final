@@ -534,11 +534,12 @@ MonoBehaviour:
   fieldOfView: 90
   renderTextureSize: 512
   lightEnabled: 1
-  lightBrightness: 0.28
+  lightBrightness: 0.45
   spotLightIntensity: 0.0025
   pointFillIntensity: 0.0004
   spotRangeMetres: 0.06
   spotAngleDeg: 100
+  lightStandOffMetres: 0.18
   warmWhiteColor: {r: 1, g: 0.96, b: 0.9, a: 1}
   effectsEnabled: 1
   irrigationTintStrength: 0.1

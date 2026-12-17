@@ -1064,7 +1064,7 @@ namespace SurgiTwin.Surgical
             fxToggleLabel = fxLbl;
             fxBtn.onClick.AddListener(() => { ResolveRig()?.ToggleEffects(); ClearUiSelection(); RefreshUi(); });
 
-            (brightnessLabel, brightnessSlider) = AddSliderRow(parent, "Brightness", "Light Brightness: 28%", 0f, 1f, val =>
+            (brightnessLabel, brightnessSlider) = AddSliderRow(parent, "Brightness", "Light Brightness: 45%", 0f, 1f, val =>
             {
                 if (suppressSliderCallbacks) return;
                 ResolveRig()?.SetLightBrightness(val);

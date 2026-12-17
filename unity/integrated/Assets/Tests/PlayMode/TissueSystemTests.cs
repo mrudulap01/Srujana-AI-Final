@@ -151,6 +151,23 @@ namespace SurgiTwin.Tests.PlayMode
             tissue.NotifyWallContact(c, impactSpeedMps: 0.060f);
             Assert.AreEqual(1, tissue.BleedingEventCount, "Hard wall contact must trigger a bleed event.");
             Assert.Greater(tissue.BleedRateMm3PerSec, 0f);
+            yield return null;
+
+            Transform visuals = tissue.transform.Find("TissueBleedVisuals");
+            Assert.NotNull(visuals);
+            bool anyActiveDecal = false;
+            foreach (MeshRenderer mr in visuals.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (mr.gameObject.name.StartsWith("BleedDecal_") && mr.gameObject.activeSelf)
+                {
+                    anyActiveDecal = true;
+                    break;
+                }
+            }
+            Assert.IsTrue(anyActiveDecal, "At least one blood decal must become visible when bleeding starts.");
+            ParticleSystem ps = visuals.GetComponentInChildren<ParticleSystem>(true);
+            Assert.NotNull(ps);
+            Assert.IsTrue(ps.isPlaying, "Bleed particle cloud must play when bleeding starts.");
         }
 
         [UnityTest]
