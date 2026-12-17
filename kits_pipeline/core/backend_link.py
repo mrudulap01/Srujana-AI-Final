@@ -173,14 +173,41 @@ class BackendLink:
                 error=f"radiology_report exceeds {MAX_RADIOLOGY_REPORT_CHARS} characters.",
             )
 
-        p_body: dict[str, Any] = {"patient_id": pid}
-        if age_years is not None:
-            p_body["age_years"] = int(age_years)
-        if sex is not None:
-            p_body["sex"] = sex
-        p_res = self._request("POST", "/api/patients", json=p_body)
-        if not p_res.ok and p_res.status_code != 409:
-            return p_res
+        existing_p = self._request("GET", f"/api/patients/{pid}")
+        if not existing_p.ok:
+            if existing_p.status_code not in (404,):
+                return existing_p
+            p_body: dict[str, Any] = {"patient_id": pid}
+            if age_years is not None:
+                p_body["age_years"] = int(age_years)
+            if sex is not None:
+                p_body["sex"] = sex
+            p_res = self._request("POST", "/api/patients", json=p_body)
+            if not p_res.ok and p_res.status_code != 409:
+                return p_res
+
+        existing_s = self._request("GET", f"/api/studies/{sid}")
+        if existing_s.ok and isinstance(existing_s.data, dict):
+            owner = existing_s.data.get("patient_id")
+            if owner != pid:
+                return LinkResponse(
+                    ok=False,
+                    status_code=409,
+                    error=f"Study '{sid}' already belongs to patient '{owner}', not '{pid}'.",
+                )
+            if clean_report and existing_s.data.get("radiology_report") != clean_report:
+                txt_res = self._request(
+                    "POST",
+                    f"/api/studies/{sid}/radiology-report",
+                    files={"file": ("radiology_report.txt", clean_report.encode("utf-8"), "text/plain")},
+                )
+                if not txt_res.ok:
+                    return txt_res
+                return LinkResponse(ok=True, status_code=200, data=txt_res.data)
+            return LinkResponse(ok=True, status_code=200, data=existing_s.data)
+
+        if not existing_s.ok and existing_s.status_code != 404:
+            return existing_s
 
         s_body: dict[str, Any] = {"patient_id": pid, "study_id": sid}
         if scan_date:
@@ -189,26 +216,6 @@ class BackendLink:
             s_body["radiology_report"] = clean_report
         s_res = self._request("POST", "/api/studies", json=s_body)
         if not s_res.ok:
-            if s_res.status_code == 409:
-                existing = self._request("GET", f"/api/studies/{sid}")
-                if existing.ok and isinstance(existing.data, dict):
-                    owner = existing.data.get("patient_id")
-                    if owner != pid:
-                        return LinkResponse(
-                            ok=False,
-                            status_code=409,
-                            error=f"Study '{sid}' already belongs to patient '{owner}', not '{pid}'.",
-                        )
-                    if clean_report and existing.data.get("radiology_report") != clean_report:
-                        txt_res = self._request(
-                            "POST",
-                            f"/api/studies/{sid}/radiology-report",
-                            files={"file": ("radiology_report.txt", clean_report.encode("utf-8"), "text/plain")},
-                        )
-                        if not txt_res.ok:
-                            return txt_res
-                        return LinkResponse(ok=True, status_code=200, data=txt_res.data)
-                    return LinkResponse(ok=True, status_code=200, data=existing.data)
             return s_res
         return LinkResponse(ok=True, status_code=s_res.status_code, data=s_res.data)
 
@@ -265,3 +272,45 @@ class BackendLink:
             status_code=200,
             data={"report": rep_res.data, "pdf_bytes": pdf_res.data},
         )
+
+    def create_patient(self, payload: dict[str, Any]) -> LinkResponse:
+        """Create a pseudonymised patient + optional intake profile (POST /api/patients)."""
+        return self._request("POST", "/api/patients", json=payload)
+
+    def update_patient_profile(self, patient_id: str, payload: dict[str, Any]) -> LinkResponse:
+        """Update pseudonymised clinical profile fields (PUT /api/patients/{id}/profile)."""
+        return self._request("PUT", f"/api/patients/{patient_id.strip()}/profile", json=payload)
+
+    def list_sessions(self, patient_id: str | None = None, study_id: str | None = None) -> LinkResponse:
+        """Fetch simulation sessions from GET /api/sessions."""
+        params: dict[str, str] = {}
+        if patient_id:
+            params["patient_id"] = patient_id.strip()
+        if study_id:
+            params["study_id"] = study_id.strip()
+        return self._request("GET", "/api/sessions", params=params or None)
+
+    def get_session_events(self, session_id: str) -> LinkResponse:
+        """Fetch recorded telemetry events for a session (GET /api/sessions/{id}/events)."""
+        return self._request("GET", f"/api/sessions/{session_id.strip()}/events")
+
+    def list_reports(self, session_id: str | None = None, patient_id: str | None = None) -> LinkResponse:
+        """Fetch generated simulation reports (GET /api/reports)."""
+        params: dict[str, str] = {}
+        if session_id:
+            params["session_id"] = session_id.strip()
+        if patient_id:
+            params["patient_id"] = patient_id.strip()
+        return self._request("GET", "/api/reports", params=params or None)
+
+    def create_report(self, session_id: str) -> LinkResponse:
+        """Generate a report for a session (POST /api/reports)."""
+        return self._request("POST", "/api/reports", json={"session_id": session_id.strip()})
+
+    def download_report_pdf(self, report_id: str) -> LinkResponse:
+        """Download existing PDF bytes for a report (GET /api/reports/{id}/pdf)."""
+        return self._request("GET", f"/api/reports/{report_id.strip()}/pdf")
+
+    def delete_patient(self, patient_id: str) -> LinkResponse:
+        """Cascade-delete a patient and all associated studies, models, sessions, and reports."""
+        return self._request("DELETE", f"/api/patients/{patient_id.strip()}")

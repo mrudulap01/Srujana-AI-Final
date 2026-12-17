@@ -14,10 +14,38 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")   # a client sending e.g. "name" or "dob" gets a 422, not silent storage
 
 
+class PatientProfileData(Strict):
+    display_name: str | None = Field(default=None, max_length=128)
+    disease: str | None = Field(default=None, max_length=128)
+    affected_side: Literal["Right", "Left", "right", "left"] | None = None
+    stone_size_mm: float | None = Field(default=None, ge=0.0, le=100.0)
+    stone_location: str | None = Field(default=None, max_length=64)
+    density_hu: float | None = Field(default=None, ge=-1024.0, le=4000.0)
+    hydronephrosis: str | None = Field(default=None, max_length=32)
+    symptoms: str | None = Field(default=None, max_length=128)
+    referring_physician: str | None = Field(default=None, max_length=128)
+    allergies: str | None = Field(default=None, max_length=255)
+    clinical_notes: str | None = Field(default=None, max_length=2000)
+    study_description: str | None = Field(default=None, max_length=255)
+    attached_files: list[str] | None = None
+
+
 class PatientCreate(Strict):
     patient_id: str | None = Field(default=None, description="Pseudonymised id, e.g. ST-P001. Server generates if omitted.")
     age_years: int | None = Field(default=None, ge=0, le=120)
     sex: Literal["male", "female", "other", "unknown"] | None = None
+    display_name: str | None = Field(default=None, max_length=128)
+    disease: str | None = Field(default=None, max_length=128)
+    affected_side: Literal["Right", "Left", "right", "left"] | None = None
+    stone_size_mm: float | None = Field(default=None, ge=0.0, le=100.0)
+    stone_location: str | None = Field(default=None, max_length=64)
+    density_hu: float | None = Field(default=None, ge=-1024.0, le=4000.0)
+    hydronephrosis: str | None = Field(default=None, max_length=32)
+    symptoms: str | None = Field(default=None, max_length=128)
+    referring_physician: str | None = Field(default=None, max_length=128)
+    allergies: str | None = Field(default=None, max_length=255)
+    clinical_notes: str | None = Field(default=None, max_length=2000)
+    study_description: str | None = Field(default=None, max_length=255)
 
     @field_validator("patient_id")
     @classmethod
@@ -33,6 +61,7 @@ class PatientOut(BaseModel):
     age_years: int | None
     sex: str | None
     created_utc: dt.datetime
+    profile: dict[str, Any] | None = None
 
 
 class StudyCreate(Strict):
@@ -114,6 +143,7 @@ class SessionCreate(Strict):
 class SessionOut(BaseModel):
     session_id: str
     study_id: str
+    patient_id: str | None = None
     model_id: str | None
     procedure: str
     status: str

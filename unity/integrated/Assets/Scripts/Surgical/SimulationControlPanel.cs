@@ -203,6 +203,11 @@ namespace SurgiTwin.Surgical
         private Slider brightnessSlider, opacitySlider;
 
         private Sprite whiteSprite;
+        private ScopeController cachedScope;
+        private EndoscopeCameraRig cachedRig;
+        private OrbitCameraController cachedOrbit;
+        private float nextCacheResolveTime;
+        private float nextToastPollTime;
 
         public event Action<float> KidneyOpacityChanged;
 
@@ -345,7 +350,11 @@ namespace SurgiTwin.Surgical
             HandleGuidewireHoldStep();
             AnimateDrawerSlide();
             AnimateToast();
-            PollSimulationStateForToasts();
+            if (Time.unscaledTime >= nextToastPollTime)
+            {
+                nextToastPollTime = Time.unscaledTime + 0.10f;
+                PollSimulationStateForToasts();
+            }
 
             if (isExpanded && Time.unscaledTime >= nextRefreshTime)
             {
@@ -888,18 +897,43 @@ namespace SurgiTwin.Surgical
 
         private ScopeController ResolveScope()
         {
-            if (scopeAnatomy != null && scopeAnatomy.BuiltScope != null) return scopeAnatomy.BuiltScope;
-            return FindFirstObjectByType<ScopeController>();
+            if (scopeAnatomy != null && scopeAnatomy.BuiltScope != null)
+            {
+                cachedScope = scopeAnatomy.BuiltScope;
+                return cachedScope;
+            }
+            if (cachedScope != null) return cachedScope;
+            if (Time.unscaledTime >= nextCacheResolveTime)
+            {
+                nextCacheResolveTime = Time.unscaledTime + 0.4f;
+                cachedScope = FindFirstObjectByType<ScopeController>();
+            }
+            return cachedScope;
         }
 
         private LaserMachine ResolveLaser()
         {
             ScopeController sc = ResolveScope();
-            return sc != null ? sc.GetComponent<LaserMachine>() : FindFirstObjectByType<LaserMachine>();
+            return sc != null ? sc.GetComponent<LaserMachine>() : null;
         }
 
-        private EndoscopeCameraRig ResolveRig() => FindFirstObjectByType<EndoscopeCameraRig>();
-        private OrbitCameraController ResolveOrbit() => FindFirstObjectByType<OrbitCameraController>();
+        private EndoscopeCameraRig ResolveRig()
+        {
+            if (cachedRig == null && Time.unscaledTime >= nextCacheResolveTime)
+            {
+                cachedRig = FindFirstObjectByType<EndoscopeCameraRig>();
+            }
+            return cachedRig;
+        }
+
+        private OrbitCameraController ResolveOrbit()
+        {
+            if (cachedOrbit == null && Time.unscaledTime >= nextCacheResolveTime)
+            {
+                cachedOrbit = FindFirstObjectByType<OrbitCameraController>();
+            }
+            return cachedOrbit;
+        }
 
         private void EnsureUiBuilt()
         {

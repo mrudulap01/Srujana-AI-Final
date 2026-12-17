@@ -19,6 +19,31 @@ class Patient(Base):
     sex: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_utc: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
     studies: Mapped[list["Study"]] = relationship(back_populates="patient")
+    profile: Mapped["PatientProfile | None"] = relationship(
+        back_populates="patient", uselist=False, cascade="all, delete-orphan"
+    )
+
+
+class PatientProfile(Base):
+    """Pseudonymised clinical intake metadata (no real patient names, DOB, or MRNs)."""
+    __tablename__ = "patient_profiles"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    patient_pk: Mapped[int] = mapped_column(ForeignKey("patients.id"), unique=True, index=True)
+    display_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    disease: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    affected_side: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    stone_size_mm: Mapped[float | None] = mapped_column(Float, nullable=True)
+    stone_location: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    density_hu: Mapped[float | None] = mapped_column(Float, nullable=True)
+    hydronephrosis: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    symptoms: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    referring_physician: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    allergies: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    clinical_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    study_description: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    attached_files: Mapped[list | None] = mapped_column(JSON, default=list)
+    updated_utc: Mapped[dt.datetime] = mapped_column(DateTime(timezone=True), default=now)
+    patient: Mapped[Patient] = relationship(back_populates="profile")
 
 
 class Study(Base):

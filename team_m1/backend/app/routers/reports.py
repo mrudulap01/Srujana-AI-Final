@@ -43,6 +43,20 @@ def generate_report(body: schemas.ReportCreate, db: Session = Depends(get_db)):
     return report_out(r, db)
 
 
+@router.get("", response_model=list[schemas.ReportOut], dependencies=[Depends(require("doctor", "service"))])
+def list_reports(session_id: str | None = None, patient_id: str | None = None, skip: int = 0, limit: int = 200,
+                 db: Session = Depends(get_db)):
+    q = (select(models.Report)
+         .join(models.SimSession, models.Report.session_pk == models.SimSession.id)
+         .join(models.Study, models.SimSession.study_pk == models.Study.id))
+    if session_id:
+        q = q.where(models.SimSession.session_id == session_id)
+    if patient_id:
+        q = q.join(models.Patient, models.Study.patient_pk == models.Patient.id).where(models.Patient.patient_id == patient_id)
+    q = q.order_by(models.Report.id.desc()).offset(max(skip, 0)).limit(min(max(limit, 1), 500))
+    return [report_out(r, db) for r in db.scalars(q)]
+
+
 @router.get("/{report_id}", response_model=schemas.ReportOut, dependencies=[Depends(require("doctor", "service"))])
 def read_report(report_id: str, db: Session = Depends(get_db)):
     r = db.scalar(select(models.Report).where(models.Report.report_id == report_id))

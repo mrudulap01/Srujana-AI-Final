@@ -163,6 +163,7 @@ MonoBehaviour:
   pointFillIntensity: 0.0004
   spotRangeMetres: 0.06
   spotAngleDeg: 100
+  lightStandOffMetres: 0.18
   warmWhiteColor: {r: 1, g: 0.96, b: 0.9, a: 1}
   effectsEnabled: 1
   irrigationTintStrength: 0.1

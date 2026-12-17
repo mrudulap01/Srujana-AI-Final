@@ -40,7 +40,7 @@ namespace SurgiTwin.Surgical
         [SerializeField] private float nearClip = 0.0005f;
         [SerializeField] private float farClip = 0.5f;
         [SerializeField] private float fieldOfView = 90f;
-        [SerializeField] private int renderTextureSize = 512;
+        [SerializeField] private int renderTextureSize = 320;
 
         [Header("Tip Illumination (Anatomy & Stone layers only)")]
         [SerializeField] private bool lightEnabled = true;
@@ -67,6 +67,7 @@ namespace SurgiTwin.Surgical
         [SerializeField] private Vector2 panelMargin = new Vector2(20f, 20f);
 
         private Camera endoscopeCamera;
+        private UniversalAdditionalCameraData endoUac;
         private Light tipSpotLight;
         private Light tipFillLight;
         private RenderTexture previewTexture;
@@ -74,6 +75,14 @@ namespace SurgiTwin.Surgical
         private bool stoppedAutoSearch;
         private float nextSearchTime;
         private Transform attachedTip;
+
+        private bool effectsUiInitialized;
+        private bool cachedHasScope;
+        private bool cachedEffectsEnabled;
+        private bool cachedIsEndoscopeMain;
+        private float cachedTintStrength = -1f;
+        private int cachedHazeAlphaQ = -1;
+        private Color cachedHazeColor;
 
         private Canvas uiCanvas;
         private GameObject previewRoot;
@@ -158,9 +167,6 @@ namespace SurgiTwin.Surgical
                 }
             }
 
-            // Keep live Inspector edits to tint strength / light intensity / offsets applied cleanly.
-            ApplyCameraLocalOffsets();
-            ApplyLightSettings();
             SyncIrrigationHazeAndEffects();
             RefreshEffectsAndVisibilityUi();
         }
@@ -382,9 +388,10 @@ namespace SurgiTwin.Surgical
             endoscopeCamera.depth = mainCamera != null ? mainCamera.depth - 1f : -1f;
             endoscopeCamera.clearFlags = CameraClearFlags.SolidColor;
             endoscopeCamera.backgroundColor = new Color(0.02f, 0.01f, 0.015f, 1f);
-            UniversalAdditionalCameraData uac = camGo.GetComponent<UniversalAdditionalCameraData>();
-            if (uac == null) uac = camGo.AddComponent<UniversalAdditionalCameraData>();
-            uac.renderPostProcessing = true;
+            endoscopeCamera.allowMSAA = false;
+            endoUac = camGo.GetComponent<UniversalAdditionalCameraData>();
+            if (endoUac == null) endoUac = camGo.AddComponent<UniversalAdditionalCameraData>();
+            endoUac.renderPostProcessing = isEndoscopeMain;
 
             int lightMask = LayerMask.GetMask("Anatomy", "Stone", "Fragment");
             if (lightMask == 0)
@@ -791,6 +798,10 @@ namespace SurgiTwin.Surgical
             }
 
             endoscopeCamera.enabled = true;
+            if (endoUac != null)
+            {
+                endoUac.renderPostProcessing = isEndoscopeMain;
+            }
             if (isEndoscopeMain)
             {
                 endoscopeCamera.targetTexture = null;
@@ -817,6 +828,23 @@ namespace SurgiTwin.Surgical
         private void RefreshEffectsAndVisibilityUi()
         {
             bool hasScope = tip != null;
+            int hazeQ = Mathf.RoundToInt(Mathf.Clamp01(hazeAlpha) * 200f);
+            bool changed = !effectsUiInitialized
+                || hasScope != cachedHasScope
+                || effectsEnabled != cachedEffectsEnabled
+                || isEndoscopeMain != cachedIsEndoscopeMain
+                || !Mathf.Approximately(irrigationTintStrength, cachedTintStrength)
+                || hazeQ != cachedHazeAlphaQ
+                || hazeColor != cachedHazeColor;
+            if (!changed) return;
+
+            effectsUiInitialized = true;
+            cachedHasScope = hasScope;
+            cachedEffectsEnabled = effectsEnabled;
+            cachedIsEndoscopeMain = isEndoscopeMain;
+            cachedTintStrength = irrigationTintStrength;
+            cachedHazeAlphaQ = hazeQ;
+            cachedHazeColor = hazeColor;
 
             if (previewRoot != null)
             {

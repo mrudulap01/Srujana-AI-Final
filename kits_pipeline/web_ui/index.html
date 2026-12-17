@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SurgiTwin – Ureteroscopy Simulation Platform</title>
+<style>
+:root{color-scheme:light;--bg:#f1f5ff;--card:#fff;--ink:#1b1f3b;--mut:#6b7280;--line:#e1e7f8;--pri:#4f46e5;--cy:#06b6d4;--pk:#ec4899;--am:#f59e0b;--gr:#10b981;--rd:#ef4444;--v1:#dbeafe;--v2:#fce7f3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f1f5ff;--card:#ffffff;--ink:#1b1f3b;--mut:#64748b;--line:#dce3f5;--pri:#4f46e5;--cy:#0891b2;--pk:#db2777;--am:#d97706;--gr:#059669;--rd:#dc2626;--v1:#dbeafe;--v2:#fce7f3}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+nav{background:#0d1522;border-right:1px solid var(--line);color:var(--ink);padding:16px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+nav h1{font-size:18px;margin:0 8px 16px}nav h1 span{color:#7aa2ff}
+nav a{display:block;padding:9px 12px;margin:2px 0;border-radius:10px;cursor:pointer;color:var(--mut);font-weight:500;text-decoration:none}
+nav a:hover{background:#16233a}
+nav a.on{background:#1b2c4a;color:#fff;border-left:3px solid var(--pri);font-weight:700}
+:root[data-theme="light"] nav{background:#ffffff;color:#1b1f3b}
+:root[data-theme="light"] nav a:hover{background:#eef2ff}
+:root[data-theme="light"] nav a.on{background:#eef2ff;color:var(--pri)}
+main{padding:20px;min-width:0}.view{display:none}.view.on{display:block}
+h2{margin:0 0 4px;font-size:22px}h3{margin:0 0 10px;font-size:15px}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.stat{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--pri)}.stat b{font-size:30px;display:block}
+.stat:nth-child(2){border-left-color:var(--cy)}.stat:nth-child(3){border-left-color:var(--pk)}.stat:nth-child(4){border-left-color:var(--am)}
+.b{border:0;background:var(--pri);color:#fff;padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.b:hover{filter:brightness(1.1)}.b:disabled{opacity:.4;cursor:not-allowed;filter:none}.b.g{background:var(--card);color:var(--pri);border:1px solid var(--line)}
+.b.gr{background:var(--gr)}.b.am{background:var(--am)}.b.rd{background:var(--rd)}.b.pk{background:var(--pk)}.b.cy{background:var(--cy)}.b.on{outline:2px solid #7aa2ff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse}th{text-align:left;color:var(--mut);font-size:12px;padding:6px 8px}td{padding:9px 8px;border-top:1px solid var(--line)}
+tr.pr{cursor:pointer}tr.pr:hover td,tr.sel td{background:#6366f114}
+.bd{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;color:#fff}
+.s-Uploaded,.s-registered,.s-uploaded{background:#3f6fb5}.s-Processing,.s-processing,.s-validating,.s-active{background:#b8862f}.s-Model,.s-ready,.s-modelled,.s-completed{background:#36906a}.s-Failed,.s-failed,.s-aborted{background:#b04a48}.s-pending,.s-Idle{background:#64748b}
+input,select,textarea{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+textarea{width:100%;resize:vertical}
+.vwrap{position:relative;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,var(--v1),var(--v2));height:min(62vh,540px);min-height:300px;touch-action:none}
+.vwrap canvas{width:100%;height:100%;display:block;cursor:grab}
+.tl{max-height:240px;overflow:auto;font-size:12.5px}.tl div{padding:4px 0;border-top:1px dashed var(--line)}.tl i{color:var(--pri);font-style:normal;font-weight:700;margin-right:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px}.kv span:nth-child(odd){color:var(--mut)}
+.chip{padding:4px 10px;border-radius:99px;background:#4a78d826;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.hint{background:#14233a;color:#cfe0ff;border:1px solid #27406b;padding:8px 12px;border-radius:10px;font-weight:600}
+:root[data-theme="light"] .hint{background:#eef2ff;color:#1e1b4b;border-color:#c7d2fe}
+.warnbox{background:#3b1e1e;color:#fecaca;border:1px solid #991b1b;padding:8px 12px;border-radius:10px;font-size:13px}
+:root[data-theme="light"] .warnbox{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+.okbox{background:#133528;color:#bbf7d0;border:1px solid #166534;padding:8px 12px;border-radius:10px;font-size:13px}
+:root[data-theme="light"] .okbox{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1b1f3b;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:8;padding:16px}#modal.on{display:flex}
+#modal .card{max-width:560px;width:100%;max-height:85vh;overflow:auto}pre{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;margin:0}
+label.t{display:flex;align-items:center;gap:6px;padding:3px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.srow input,.srow select{width:55%}.srow input[type=checkbox]{width:auto}
+#intake input,#intake select{width:100%}#drop:hover{background:#4a78d812}
+html:not([data-theme="light"]){color-scheme:dark;--bg:#0a1019;--card:#111a28;--ink:#dce6f5;--mut:#8394ac;--line:#1d2a3d;--pri:#4a78d8;--cy:#3a9fc2;--pk:#b95a86;--am:#c2923a;--gr:#3c9c75;--rd:#bd4f4c;--v1:#0d1522;--v2:#121c2c}
+.mpr-img{width:100%;height:240px;border-radius:10px;border:1px solid var(--line);background:#000;object-fit:contain;display:block}
+.scroll-tbl{max-height:520px;overflow-y:auto;padding-right:4px}
+.scroll-tbl thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.foot{margin-top:20px;padding-top:10px;border-top:1px solid var(--line);color:var(--mut);font-size:12px;text-align:center}
+@media(max-width:760px){#app{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;overflow-x:auto;padding:8px;gap:4px}nav h1{display:none}nav a{white-space:nowrap}main{padding:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+<nav id="nav">
+  <h1>Surgi<span>Twin</span></h1>
+  <div id="nav-links"></div>
+  <div style="margin-top:auto;padding:10px 8px;font-size:12px;color:var(--mut)">
+    <div id="nav-status">Connecting…</div>
+  </div>
+</nav>
+<main>
+  <section class="view" id="v-dashboard"></section>
+
+  <section class="view" id="v-patients">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>Patient Management</h2><p class="mut">Pseudonymized records synced with SurgiTwin backend, CT studies, and 3D models.</p></div>
+      <div class="row"><button class="b g" onclick="refreshAll()">↻ Refresh</button><button class="b" onclick="addP()">＋ Add Patient</button></div>
+    </div>
+    <div class="row" style="margin:12px 0">
+      <input id="q" placeholder="Search patient or study ID…">
+      <select id="fs">
+        <option value="">All statuses</option>
+        <option value="Model Ready">Model Ready</option>
+        <option value="Processing">Processing</option>
+        <option value="Uploaded">Uploaded</option>
+        <option value="Failed">Failed</option>
+      </select>
+    </div>
+    <div class="grid g2">
+      <div class="card scroll-tbl"><table><thead><tr><th>Patient</th><th>Disease</th><th>Scan date</th><th>Status</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
+      <div class="card" id="pdet"><div class="mut">Select a patient to view details.</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-ct">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>CT Scans &amp; 3D Reconstruction</h2><p class="mut">Upload NIfTI (.nii / .nii.gz), DICOM (.dcm / .zip), masks, and supporting reports, or load the bundled KiTS23 sample case.</p></div>
+      <button class="b cy" id="btn-load-sample">⚡ Load sample case (KiTS23)</button>
+    </div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Upload CT study / documents &amp; configure 3D reconstruction</h3>
+      <div class="grid g3" style="margin-bottom:10px">
+        <label class="mut">Patient ID<br><select id="upp" style="width:100%"></select></label>
+        <label class="mut">Study ID<br><input id="up-sid" placeholder="e.g. STUDY-K064" style="width:100%"></label>
+        <label class="mut">Segmentation mode<br>
+          <select id="ct-seg-mode" style="width:100%">
+            <option value="auto_mask">Uploaded / Sample Mask (or CT threshold)</option>
+            <option value="totalseg">Pretrained TotalSegmentator AI</option>
+            <option value="threshold">CT Threshold Isosurface</option>
+          </select>
+        </label>
+        <label class="mut">Mask label preset<br>
+          <select id="ct-preset" style="width:100%">
+            <option value="auto">Auto-detect (KiTS23 / TotalSegmentator)</option>
+            <option value="kits23">KiTS23 (1=kidney, 2=tumor, 3=cyst)</option>
+            <option value="totalseg">TotalSegmentator</option>
+            <option value="numeric">Numeric IDs only</option>
+          </select>
+        </label>
+        <label class="mut">Smoothing iterations (Taubin)<br><input id="ct-smooth" type="number" min="0" max="30" step="2" value="10" style="width:100%"></label>
+        <label class="mut">Mesh decimation ratio<br><input id="ct-decim" type="number" min="0" max="0.9" step="0.05" value="0.5" style="width:100%"></label>
+      </div>
+      <div class="row" style="margin-bottom:10px">
+        <label class="t"><input type="checkbox" id="ct-synth-stone"> Insert synthetic test stone (demo only)</label>
+        <label class="t"><input type="checkbox" id="ct-inc-tumor" checked> Include tumour</label>
+        <label class="t"><input type="checkbox" id="ct-inc-cyst" checked> Include cyst</label>
+        <span class="mut" style="margin-left:auto">HU thresh: <input id="ct-hu" type="number" value="300" step="25" style="width:84px"> Step: <input id="ct-step" type="number" value="2" min="1" max="4" style="width:58px"></span>
+      </div>
+      <label id="drop" style="display:block;border:2px dashed var(--pri);border-radius:12px;padding:22px;text-align:center;cursor:pointer;color:var(--mut)">
+        ⬆ Drag &amp; drop or click to choose CT, segmentation mask, or documents<br>
+        <small>NIfTI (.nii / .nii.gz), DICOM (.dcm / .zip), PDF, TXT, CSV, XLSX, JSON</small>
+        <input type="file" id="upf" multiple hidden>
+      </label>
+      <div id="upl" style="margin:10px 0"></div>
+      <div class="row">
+        <button class="b" id="upb">Upload &amp; process</button>
+        <button class="b g" id="reconstruct-btn">↻ Re-run 3D Reconstruction</button>
+        <button class="b gr" onclick="go('publish')">🚀 Proceed to Unity Publish</button>
+      </div>
+      <div id="ct-recon-status" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="mpr-card" style="margin-bottom:14px;display:none">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px">
+        <h3>MPR CT Slice Viewer</h3>
+        <div class="row">
+          <label class="mut">WL <input id="mpr-wl" type="number" value="40" step="20" style="width:74px"></label>
+          <label class="mut">WW <input id="mpr-ww" type="number" value="400" step="50" style="width:74px"></label>
+          <label class="t"><input type="checkbox" id="mpr-ov" checked> Mask overlay</label>
+        </div>
+      </div>
+      <div class="grid g3">
+        <div><img id="mpr-axial" class="mpr-img" alt="Axial"><input type="range" id="sl-axial" min="0" max="100" value="50" style="width:100%"><div class="mut" id="lbl-axial">Axial</div></div>
+        <div><img id="mpr-coronal" class="mpr-img" alt="Coronal"><input type="range" id="sl-coronal" min="0" max="100" value="50" style="width:100%"><div class="mut" id="lbl-coronal">Coronal</div></div>
+        <div><img id="mpr-sagittal" class="mpr-img" alt="Sagittal"><input type="range" id="sl-sagittal" min="0" max="100" value="50" style="width:100%"><div class="mut" id="lbl-sagittal">Sagittal</div></div>
+      </div>
+    </div>
+
+    <div class="card"><h3>Registered Studies</h3><table><thead><tr><th>Study ID</th><th>Patient</th><th>Scan date</th><th>Study Status</th><th>Model Status</th></tr></thead><tbody id="ctb"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-models">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>3D Anatomy Viewer</h2><p class="mut" id="mt">Drag to rotate · scroll to zoom · Shift/right-drag to pan · click a structure</p></div>
+      <select id="msel"></select>
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div style="grid-column:span 2;min-width:0">
+        <div class="row" style="margin-bottom:10px">
+          <button class="b on" id="m-sim">Interactive Patient / Reconstruction Model</button>
+          <button class="b g" id="m-msd">MSD / BioDigital Reference Model</button>
+          <a href="https://www.msdmanuals.com/home/multimedia/3dmodel/kidney-stone-in-the-ureter" target="_blank" rel="noopener" style="margin-left:auto;color:var(--pri)">Open MSD original ↗</a>
+        </div>
+        <div class="vwrap">
+          <canvas id="c1"></canvas>
+          <div id="msdw" style="position:absolute;inset:0;z-index:5;display:none">
+            <div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--mut)">Loading MSD / BioDigital model…<br>If nothing appears offline, switch back to Interactive Patient / Reconstruction Model.</div>
+            <iframe id="msd" title="Kidney Stone in the Ureter – BioDigital 3D model (MSD Manual)" allow="fullscreen; xr-spatial-tracking" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="b g" id="b-rs">⟲ Reset camera</button>
+          <button class="b g" id="b-zi">＋ Zoom</button>
+          <button class="b g" id="b-zo">－ Zoom</button>
+          <button class="b g" id="b-pn">✥ Pan: off</button>
+          <button class="b g" id="b-ar">⟳ Auto-rotate: off</button>
+          <span class="mut" style="margin-left:auto" id="export-row">
+            <a class="b g" href="/api/ui/export/zip_stl" target="_blank">⬇ STLs (.zip)</a>
+            <a class="b g" href="/api/ui/export/glb" target="_blank">⬇ Scene (.glb)</a>
+            <a class="b g" href="/api/ui/export/obj" target="_blank">⬇ OBJ</a>
+            <a class="b g" href="/api/ui/export/json" target="_blank">⬇ Metadata</a>
+          </span>
+        </div>
+      </div>
+      <div class="grid" style="align-content:start">
+        <div class="card"><h3>Structures</h3><div id="tg"><div class="mut">No active 3D structures loaded.</div></div></div>
+        <div class="card"><h3>Anatomical information</h3><div id="info" class="mut">Select or click a structure to view physical volume, provenance, and notes.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-publish">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>Publish 3D Package to Unity Simulator</h2><p class="mut">Builds schema-validated Contract 3 package (GLB + metadata.json + generic centerlines.json) and publishes to backend for Unity.</p></div>
+      <div class="row"><button class="b gr" id="btn-launch-unity">▶ Launch Unity Simulator</button><button class="b g" onclick="refreshAll()">↻ Refresh Backend</button></div>
+    </div>
+    <div id="pub-banner" style="margin-bottom:12px"></div>
+    <div class="card" style="margin-bottom:14px">
+      <h3>Package configuration</h3>
+      <div class="grid g2">
+        <label class="mut">Patient ID (pseudonym ^ST-...)<br><input id="pub-pid" value="ST-K064" style="width:100%"></label>
+        <label class="mut">Study ID<br><input id="pub-sid" value="STUDY-K064" style="width:100%"></label>
+        <label class="mut">Mask provenance (required)<br>
+          <select id="pub-prov" style="width:100%">
+            <option value="expert_annotation">Reference annotation (e.g. KiTS23)</option>
+            <option value="ai_generated">AI model output (e.g. TotalSegmentator)</option>
+            <option value="manually_corrected">Manually corrected</option>
+            <option value="synthetic_ground_truth">Synthetic ground truth</option>
+          </select>
+        </label>
+        <label class="mut">Source description<br><input id="pub-desc" value="CT reconstruction via SurgiTwin Console" style="width:100%"></label>
+        <label class="mut">Stone location (calyx)<br>
+          <select id="pub-calyx" style="width:100%">
+            <option value="auto">Auto (deterministic from Study ID)</option>
+            <option value="upper">Upper</option>
+            <option value="middle">Middle</option>
+            <option value="lower">Lower</option>
+          </select>
+        </label>
+        <label class="mut">Stone seed (optional integer)<br><input id="pub-seed" placeholder="Auto from Study ID" style="width:100%"></label>
+      </div>
+      <div class="row" style="margin:12px 0">
+        <label class="t"><input type="checkbox" id="pub-stone" checked> Insert synthetic test stone into kidney model (simulation/demo only)</label>
+        <label class="t"><input type="checkbox" id="pub-centerlines" checked> Add GENERIC placeholder collecting system (required for scope navigation — NOT from CT)</label>
+        <label class="t"><input type="checkbox" id="pub-tumor" checked> Include tumour</label>
+        <label class="t"><input type="checkbox" id="pub-cyst" checked> Include cyst</label>
+      </div>
+      <div class="row">
+        <button class="b" id="btn-publish">📦 Build package and publish to Unity</button>
+        <span class="mut" id="pub-req-hint"></span>
+      </div>
+      <div id="pub-result" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Patients &amp; Models Registered on Unity Backend</h3>
+      <table><thead><tr><th>Patient ID</th><th>Study ID</th><th>Study Status</th><th>Model Status</th><th>Model ID</th><th>Synthetic</th></tr></thead><tbody id="pub-tbl"></tbody></table>
+    </div>
+  </section>
+
+  <section class="view" id="v-reports">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div><h2>Reports &amp; Session History</h2><p class="mut">Live Unity simulation sessions and metrics from backend – recorded simulation data only, not clinical outcomes.</p></div>
+      <button class="b g" id="btn-rep-refresh">↻ Refresh Sessions</button>
+    </div>
+    <div class="grid g2">
+      <div class="card scroll-tbl">
+        <table><thead><tr><th>Session ID</th><th>Patient / Study</th><th>Date</th><th>Duration / Events</th></tr></thead><tbody id="rtb"></tbody></table>
+      </div>
+      <div class="card" id="rdet"><div class="mut">Select a simulation session to view metrics, recorded timeline, and export PDF / Word / Excel.</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-settings"></section>
+
+  <div class="foot">SurgiTwin Research Prototype – NOT for clinical use. Anatomy/stone physics and placeholder lumens are uncalibrated for training &amp; prototyping only.</div>
+</main>
+</div>
+
+<div id="toast"></div>
+<div id="modal"><div class="card" id="mc"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const fmt=s=>{if(s==null||isNaN(s))return"—";s=Math.round(+s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+let STATE={health:{},settings:{name:"Dr. Aarav Mehta",role:"Consultant Urologist",org:"City General Hospital",mail:"a.mehta@hospital.org",backend_url:"http://127.0.0.1:8000",J:1,Hz:10,hints:true,q:2,to:30,theme:"dark"},patients:[],reconstruction:{has_volume:false,has_meshes:false,structures:[],stats:{}},activity:[]};
+let REPORTS={items:[]},selP=null,selSession=null,cur="dashboard",V1=null,QUAL=2,UF=[];
+
+const NAV=[
+  ["dashboard","Dashboard"],
+  ["patients","Patients"],
+  ["ct","CT Scans"],
+  ["models","3D Models"],
+  ["publish","Publish to Unity"],
+  ["reports","Reports"],
+  ["settings","Settings"]
+];
+
+$("#nav-links").innerHTML=NAV.map(([k,l])=>`<a data-v="${k}">${l}</a>`).join("");
+$$("#nav-links a").forEach(a=>a.onclick=()=>go(a.dataset.v));
+
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600)}
+function modal(h){$("#mc").innerHTML=h;$("#modal").classList.add("on")}
+$("#modal").onclick=e=>{if(e.target.id==="modal")e.target.classList.remove("on")};
+
+async function api(url,opts={}){
+  const res=await fetch(url,opts);
+  const txt=await res.text();
+  let data=null;
+  try{data=txt?JSON.parse(txt):null}catch{data=txt}
+  if(!res.ok){
+    const msg=(data&&data.detail)?(typeof data.detail==="string"?data.detail:JSON.stringify(data.detail)):(data&&data.message)||txt||("HTTP "+res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function patientStatus(p){
+  const sts=p.studies||[];
+  if(!sts.length)return "Uploaded";
+  if(sts.some(s=>s.model_status==="ready"))return "Model Ready";
+  if(sts.some(s=>s.status==="processing"||s.status==="validating"||s.model_status==="building"))return "Processing";
+  if(sts.some(s=>s.status==="failed"||s.status==="validation_failed"||s.status==="model_failed"))return "Failed";
+  return "Uploaded";
+}
+function bd(s){const cls=(s||"Uploaded").split(" ")[0];return `<span class="bd s-${esc(cls)}">${esc(s)}</span>`}
+function gp(id){return (STATE.patients||[]).find(p=>p.patient_id===id)||STATE.patients[0]||null}
+
+function applyTheme(t){
+  document.documentElement.dataset.theme=(t==="light")?"light":"dark";
+}
+
+async function refreshAll(){
+  try{
+    const st=await api("/api/ui/state");
+    STATE=st;
+    QUAL=+st.settings.q||2;
+    applyTheme(st.settings.theme||"dark");
+    if(!selP&&st.patients.length)selP=st.patients[0].patient_id;
+    $("#nav-status").innerHTML=st.health.backend_online
+      ?`<span style="color:var(--gr)">● Backend ONLINE</span><br>${st.patients.length} patient(s)`:`<span style="color:var(--rd)">● Backend OFFLINE</span><br><small>${esc(st.health.backend_error||"Start START_BACKEND.bat")}</small>`;
+    renderCurrent();
+  }catch(e){
+    toast("Refresh failed: "+e.message);
+  }
+}
+
+async function go(v){
+  cur=v;
+  $$(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
+  $$("#nav-links a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  scrollTo(0,0);
+  if(v==="reports")await loadReports();
+  renderCurrent();
+}
+
+function renderCurrent(){
+  if(cur==="dashboard")rd();
+  else if(cur==="patients")rp();
+  else if(cur==="ct")rct();
+  else if(cur==="models")rmod();
+  else if(cur==="publish")rpub();
+  else if(cur==="reports")rrep();
+  else if(cur==="settings")rs();
+}
+
+/* ---------- Dashboard ---------- */
+function rd(){
+  const d=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const P=STATE.patients||[],readyCnt=P.filter(p=>patientStatus(p)==="Model Ready").length;
+  const studyCnt=P.reduce((a,p)=>a+((p.studies||[]).length),0);
+  const st=[
+    ["Total patients",P.length],
+    ["CT studies",studyCnt],
+    ["Models ready",readyCnt],
+    ["Simulation sessions",(REPORTS.items||[]).length]
+  ];
+  const cfg=STATE.settings||{};
+  $("#v-dashboard").innerHTML=`
+  <div class="row" style="justify-content:space-between;margin-bottom:14px">
+    <div><h2>Welcome back, ${esc(cfg.name)}</h2><p class="mut" style="margin:0">${d}</p></div>
+    <div class="row">
+      <span class="chip">${STATE.health.backend_online?"🟢 Backend ONLINE":"🔴 Backend OFFLINE"}</span>
+      <span class="chip">👤 ${esc(cfg.name)} · ${esc(cfg.role)}</span>
+    </div>
+  </div>
+  <div class="grid g4">${st.map(s=>`<div class="card stat"><b>${s[1]}</b>${s[0]}</div>`).join("")}</div>
+  <div class="card" style="margin:14px 0">
+    <h3>Quick actions (CT → 3D Model → Publish to Unity)</h3>
+    <div class="row">
+      <button class="b" onclick="addP()">＋ Add Patient</button>
+      <button class="b cy" onclick="go('ct')">⬆ Upload CT / Sample</button>
+      <button class="b pk" onclick="go('models')">🧊 View 3D Models</button>
+      <button class="b gr" onclick="go('publish')">🚀 Publish to Unity</button>
+      <button class="b g" onclick="launchUnity()">▶ Launch Unity Simulator</button>
+      <button class="b g" onclick="go('reports')">📊 Session Reports</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <h3>Patient &amp; model processing status</h3>
+    <div class="row">${["Uploaded","Processing","Model Ready","Failed"].map(s=>`<span class="chip" style="padding:7px 14px">${bd(s)} &nbsp;<b>${P.filter(p=>patientStatus(p)===s).length}</b></span>`).join("")}</div>
+  </div>
+  <div class="card" id="intake" style="margin-bottom:14px">
+    <h3>Patient intake</h3>
+    <div class="grid g4" style="gap:10px">
+      <label class="mut">Name<br><input id="i-name" placeholder="Patient name"></label>
+      <label class="mut">Age<br><input id="i-age" type="number" value="45" min="1" max="120"></label>
+      <label class="mut">Sex<br><select id="i-sex"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="unknown">Unknown</option></select></label>
+      <label class="mut">Disease<br><input id="i-disease" placeholder="e.g. Kidney stone / Nephrolithiasis"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="b" id="btn-reg-p">＋ Register patient</button></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Recent patients</h3><table><thead><tr><th>Patient</th><th>Disease</th><th>Studies</th><th>Status</th></tr></thead><tbody>${P.slice(0,6).map(p=>{const pr=p.profile||{};return `<tr class="pr" onclick="selP='${esc(p.patient_id)}';go('patients')"><td><b>${esc(pr.display_name||p.patient_id)}</b><br><small class="mut">${esc(p.patient_id)}</small></td><td>${esc(pr.disease||"—")}</td><td>${(p.studies||[]).map(s=>esc(s.study_id)).join(", ")||"—"}</td><td>${bd(patientStatus(p))}</td></tr>`}).join("")||`<tr><td colspan=4 class="mut">No patients registered on backend yet.</td></tr>`}</tbody></table></div>
+    <div class="card"><h3>Recent activity</h3>${(STATE.activity||[]).slice(0,7).map(a=>`<div class="row" style="justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)"><span>${esc(a[0])}</span><span class="mut">${esc(a[1])}</span></div>`).join("")||`<div class="mut">Load a sample case, upload a CT, or register a patient to begin.</div>`}</div>
+  </div>`;
+  $("#btn-reg-p").onclick=regP;
+}
+
+function addP(){go("dashboard");setTimeout(()=>$("#intake")?.scrollIntoView({behavior:"smooth"}),60)}
+
+async function regP(){
+  const btn=$("#btn-reg-p");if(btn)btn.disabled=true;
+  try{
+    const g=k=>($("#i-"+k)?.value||"").trim();
+    const res=await api("/api/ui/patients",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      display_name:g("name")||null,
+      age_years:+$("#i-age").value||45,
+      sex:g("sex"),
+      disease:g("disease")||null
+    })});
+    selP=res.patient.patient_id;
+    toast("Registered "+(res.patient.profile?.display_name||selP)+(res.study?` (${selP})`:""));
+    await refreshAll();
+  }catch(e){
+    toast("Register failed: "+e.message);
+  }finally{if(btn)btn.disabled=false}
+}
+
+/* ---------- Patients ---------- */
+function rp(){
+  const q=($("#q")?.value||"").toLowerCase(),f=$("#fs")?.value||"";
+  const rows=(STATE.patients||[]).filter(p=>{
+    const pr=p.profile||{},st=patientStatus(p);
+    const hay=(p.patient_id+" "+(pr.display_name||"")+" "+(pr.disease||"")+" "+(p.studies||[]).map(s=>s.study_id).join(" ")).toLowerCase();
+    return hay.includes(q)&&(!f||st===f);
+  });
+  $("#ptb").innerHTML=rows.map(p=>{
+    const pr=p.profile||{},st=patientStatus(p),dt=(p.studies&&p.studies[0]?.scan_date)||(p.created_utc||"").slice(0,10);
+    return `<tr class="pr ${p.patient_id===selP?"sel":""}" data-id="${esc(p.patient_id)}"><td><b>${esc(pr.display_name||p.patient_id)}</b><br><small class="mut">${esc(p.patient_id)}</small></td><td>${esc(pr.disease||"—")}</td><td>${esc(dt)}</td><td>${bd(st)}</td><td><button class="b rd" style="padding:4px 8px;font-size:11px" onclick="event.stopPropagation();deletePatient('${esc(p.patient_id)}')" title="Delete patient & all files">🗑</button></td></tr>`;
+  }).join("")||`<tr><td colspan=5 class="mut">No patients found</td></tr>`;
+  $$("#ptb tr.pr").forEach(r=>r.onclick=()=>{selP=r.dataset.id;rp()});
+  const p=gp(selP);
+  if(!p){$("#pdet").innerHTML=`<div class="mut">No patient selected.</div>`;return}
+  selP=p.patient_id;
+  const pr=p.profile||{},st=patientStatus(p),studies=p.studies||[],readyStudy=studies.find(s=>s.model_status==="ready");
+  $("#pdet").innerHTML=`
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <h3>${esc(pr.display_name||p.patient_id)} <span class="mut">(${esc(p.patient_id)})</span></h3>
+    <button class="b rd" style="padding:5px 10px;font-size:12px" onclick="deletePatient('${esc(p.patient_id)}')">🗑 Delete Patient</button>
+  </div>
+  <div class="kv">
+    <span>Name</span><span>${esc(pr.display_name||"—")}</span>
+    <span>Age / Sex</span><span>${p.age_years??"—"} / ${esc(p.sex||"—")}</span>
+    <span>Disease</span><span>${esc(pr.disease||"—")}</span>
+    <span>Studies</span><span>${studies.map(s=>`${esc(s.study_id)} (${esc(s.model_status)})`).join("<br>")||"None"}</span>
+    <span>Status</span><span>${bd(st)}</span>
+    <span>Ready Model</span><span>${readyStudy?esc(readyStudy.model_id||"Ready"):"— not built yet"}</span>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="b cy" onclick="prepForPatient('${esc(p.patient_id)}')">⬆ Upload CT for Patient</button>
+    <button class="b" onclick="viewPatientModel('${esc(readyStudy?.model_id||"")}')" ${(readyStudy||STATE.reconstruction.has_meshes)?"":"disabled"}>🧊 View 3D Model</button>
+    <button class="b gr" onclick="goPublishForPatient('${esc(p.patient_id)}')">🚀 Publish to Unity</button>
+  </div>`;
+}
+$("#q").oninput=rp;$("#fs").onchange=rp;
+
+async function deletePatient(pid){
+  if(!pid)return;
+  if(!confirm(`Delete patient '${pid}' and permanently remove all CT studies, 3D models, simulation sessions, reports, and files from this PC?`))return;
+  try{
+    const res=await api(`/api/ui/patients/${encodeURIComponent(pid)}`,{method:"DELETE"});
+    if(selP===pid)selP=null;
+    toast(`Deleted ${pid} (studies: ${(res.studies_removed||[]).length}, files: ${(res.local_files_removed||[]).length})`);
+    await loadReports();
+    await refreshAll();
+  }catch(e){toast("Delete failed: "+e.message)}
+}
+
+function prepForPatient(pid){selP=pid;go("ct")}
+function viewPatientModel(mid){if(mid)window._forceModelId=mid;go("models")}
+function goPublishForPatient(pid){selP=pid;go("publish")}
+
+/* ---------- CT Scans ---------- */
+function rct(){
+  const pts=STATE.patients||[];
+  $("#upp").innerHTML=pts.map(p=>`<option value="${esc(p.patient_id)}" ${p.patient_id===selP?"selected":""}>${esc(p.patient_id)}</option>`).join("")||`<option value="ST-K064">ST-K064</option>`;
+  const curPt=gp($("#upp").value);
+  if(curPt&&curPt.studies&&curPt.studies.length&&!$("#up-sid").dataset.touched){
+    $("#up-sid").value=curPt.studies[0].study_id;
+  }else if(!$("#up-sid").value){
+    $("#up-sid").value="STUDY-"+$("#upp").value.replace(/^ST-/,"");
+  }
+  const tsOpt=$('#ct-seg-mode option[value="totalseg"]');
+  if(tsOpt){tsOpt.disabled=!STATE.health.totalseg_available;tsOpt.textContent=STATE.health.totalseg_available?"Pretrained TotalSegmentator AI":"TotalSegmentator AI (not installed)"}
+  rUF();
+  const rec=STATE.reconstruction||{};
+  $("#ct-recon-status").innerHTML=rec.has_meshes
+    ?`<div class="okbox">Active 3D Model Ready: <b>${esc(rec.source_name)}</b> (${esc(rec.mesh_mode)}) — ${rec.structures.length} structure(s) in ${rec.timings?.total_s??"—"}s</div>`
+    :(rec.has_volume?`<div class="hint">CT volume loaded (${esc(rec.source_name)}). Click Upload &amp; process or Re-run 3D Reconstruction.</div>`:"");
+  if(rec.has_volume){$("#mpr-card").style.display="";refreshMprImages()}else{$("#mpr-card").style.display="none"}
+
+  const allStudies=[];
+  pts.forEach(p=>(p.studies||[]).forEach(s=>allStudies.push(s)));
+  $("#ctb").innerHTML=allStudies.map(s=>`<tr><td><b>${esc(s.study_id)}</b></td><td>${esc(s.patient_id)}</td><td>${esc(s.scan_date||"—")}</td><td>${bd(s.status)}</td><td>${bd(s.model_status)}</td></tr>`).join("")||`<tr><td colspan=5 class="mut">No studies registered on backend yet.</td></tr>`;
+}
+$("#upp").onchange=()=>{delete $("#up-sid").dataset.touched;const p=gp($("#upp").value);$("#up-sid").value=(p&&p.studies&&p.studies[0]?.study_id)||("STUDY-"+$("#upp").value.replace(/^ST-/,""))};
+$("#up-sid").oninput=()=>{$("#up-sid").dataset.touched="1"};
+
+function rUF(){
+  $("#upl").innerHTML=UF.map((f,i)=>`<div class="row" style="justify-content:space-between;padding:4px 0;border-top:1px solid var(--line)"><span>📄 ${esc(f.name)} <span class="mut">${Math.max(1,(f.size/1024)|0)} KB</span></span><a style="cursor:pointer;color:var(--rd)" data-x="${i}">remove</a></div>`).join("")||`<span class="mut">No files queued</span>`;
+  $$("#upl a").forEach(a=>a.onclick=()=>{UF.splice(+a.dataset.x,1);rUF()});
+}
+$("#upf").onchange=e=>{UF.push(...e.target.files);e.target.value="";rUF()};
+const dz=$("#drop");dz.ondragover=e=>e.preventDefault();dz.ondrop=e=>{e.preventDefault();UF.push(...e.dataTransfer.files);rUF()};
+
+$("#btn-load-sample").onclick=async()=>{
+  const b=$("#btn-load-sample");b.disabled=true;toast("Loading KiTS23 sample case…");
+  try{
+    await api("/api/ui/load-sample",{method:"POST"});
+    toast("Sample KiTS23 loaded & 3D model built");
+    await refreshAll();
+  }catch(e){toast("Sample load failed: "+e.message)}finally{b.disabled=false}
+};
+
+$("#upb").onclick=async()=>{
+  if(!UF.length)return toast("Select CT / mask / document files first (or click Load sample case)");
+  const b=$("#upb");b.disabled=true;toast("Uploading & processing CT…");
+  try{
+    const fd=new FormData();
+    UF.forEach(f=>fd.append("files",f));
+    fd.append("patient_id",$("#upp").value||"");
+    fd.append("study_id",$("#up-sid").value||"");
+    fd.append("seg_mode",$("#ct-seg-mode").value);
+    fd.append("label_preset",$("#ct-preset").value);
+    fd.append("smoothing_iters",$("#ct-smooth").value);
+    fd.append("decimate_ratio",$("#ct-decim").value);
+    fd.append("iso_threshold_hu",$("#ct-hu").value);
+    fd.append("iso_step",$("#ct-step").value);
+    fd.append("insert_synthetic_stone",$("#ct-synth-stone").checked);
+    fd.append("include_tumor",$("#ct-inc-tumor").checked);
+    fd.append("include_cyst",$("#ct-inc-cyst").checked);
+    await api("/api/ui/upload-ct",{method:"POST",body:fd});
+    UF=[];rUF();
+    toast("CT / documents processed");
+    await refreshAll();
+  }catch(e){toast("Upload/process failed: "+e.message)}finally{b.disabled=false}
+};
+
+$("#reconstruct-btn").onclick=async()=>{
+  const b=$("#reconstruct-btn");b.disabled=true;toast("Rebuilding 3D meshes…");
+  try{
+    await api("/api/ui/reconstruct",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      seg_mode:$("#ct-seg-mode").value,label_preset:$("#ct-preset").value,
+      smoothing_iters:+$("#ct-smooth").value,decimate_ratio:+$("#ct-decim").value,
+      iso_threshold_hu:+$("#ct-hu").value,iso_step:+$("#ct-step").value,
+      insert_synthetic_stone:$("#ct-synth-stone").checked,
+      include_tumor:$("#ct-inc-tumor").checked,include_cyst:$("#ct-inc-cyst").checked
+    })});
+    toast("3D reconstruction updated");
+    await refreshAll();
+  }catch(e){toast("Rebuild failed: "+e.message)}finally{b.disabled=false}
+};
+
+function refreshMprImages(){
+  if(!STATE.reconstruction?.has_volume)return;
+  const sum=STATE.reconstruction.volume_summary;
+  if(sum?.dimensions_zyx){
+    const [nz,ny,nx]=sum.dimensions_zyx;
+    const setMax=(id,mx)=>{const el=$("#sl-"+id);if(+el.max!==mx-1){el.max=Math.max(0,mx-1);el.value=(mx/2)|0}};
+    setMax("axial",nz);setMax("coronal",ny);setMax("sagittal",nx);
+  }
+  const wl=$("#mpr-wl").value||40,ww=$("#mpr-ww").value||400,ov=$("#mpr-ov").checked?1:0;
+  ["axial","coronal","sagittal"].forEach(pl=>{
+    const idx=$("#sl-"+pl).value;
+    $("#lbl-"+pl).textContent=pl[0].toUpperCase()+pl.slice(1)+" slice "+idx;
+    $("#mpr-"+pl).src=`/api/ui/ct-slice?plane=${pl}&idx=${idx}&wl=${wl}&ww=${ww}&overlay=${ov}&_=${Date.now()%100000}`;
+  });
+}
+["sl-axial","sl-coronal","sl-sagittal","mpr-wl","mpr-ww","mpr-ov"].forEach(id=>{const el=$("#"+id);if(el)el.oninput=refreshMprImages});
+
+/* ---------- 3D Anatomy Viewer ---------- */
+const INFO={
+  kidney:["Kidney (renal parenchyma)","Translucent renal parenchyma extracted from CT segmentation so internal stones/tumors/cysts remain visible."],
+  tumor:["Renal Tumour","Segmented tumor lesion structure (research reconstruction)."],
+  cyst:["Renal Cyst","Segmented fluid-filled renal cyst structure."],
+  stone:["Calculus (Kidney Stone)","Stone target for laser lithotripsy & basket retrieval in Unity simulator."]
+};
+
+function makeViewer(cv,onPick){
+  const hasThree=typeof window.THREE!=="undefined";
+  const v={th:.55,ph:1.35,d:260,tg:{x:0,y:0,z:0},dirty:true,auto:false,pan:false,parts:{},sel:null,ms:[],meshesData:[],hasThree};
+  let dn=null;
+
+  if(hasThree){
+    const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}),sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.5,5000);
+    sc.add(new THREE.HemisphereLight(0xffffff,0x556688,1.0));
+    const dl=new THREE.DirectionalLight(0xffffff,.85);dl.position.set(200,300,400);sc.add(dl);
+    const dl2=new THREE.DirectionalLight(0x88aaff,.4);dl2.position.set(-200,-150,-300);sc.add(dl2);
+    v.sc=sc;v.cam=cam;
+    v.apply=()=>{
+      cam.position.set(v.tg.x+v.d*Math.sin(v.ph)*Math.cos(v.th),v.tg.y+v.d*Math.cos(v.ph),v.tg.z+v.d*Math.sin(v.ph)*Math.sin(v.th));
+      cam.lookAt(v.tg.x,v.tg.y,v.tg.z);cam.updateMatrixWorld();v.dirty=true;
+    };
+    v.size=()=>{const e=cv.parentElement,w=e.clientWidth,h=e.clientHeight;if(!w||!h)return;r.setPixelRatio(Math.min(devicePixelRatio,QUAL));r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();v.dirty=true};
+    new ResizeObserver(()=>v.size()).observe(cv.parentElement);
+    v.tick=()=>{if(v.auto){v.th+=.006;v.apply()}if(v.dirty){r.render(sc,cam);v.dirty=false}};
+    v.clearMeshes=()=>{v.ms.forEach(m=>{sc.remove(m);m.geometry.dispose();m.material.dispose()});v.ms=[];v.parts={};v.sel=null};
+    v.loadMeshes=list=>{
+      v.clearMeshes();
+      const box=new THREE.Box3();
+      list.forEach(item=>{
+        const g=new THREE.BufferGeometry();
+        g.setAttribute("position",new THREE.Float32BufferAttribute(item.positions,3));
+        if(item.normals&&item.normals.length===item.positions.length)g.setAttribute("normal",new THREE.Float32BufferAttribute(item.normals,3));
+        else g.computeVertexNormals();
+        g.setIndex(item.indices);
+        const col=new THREE.Color(item.color||"#3b82f6"),op=item.opacity??1;
+        const mat=new THREE.MeshPhongMaterial({color:col,transparent:op<1,opacity:op,depthWrite:op>=1,shininess:18,side:THREE.DoubleSide});
+        const mesh=new THREE.Mesh(g,mat);
+        mesh.userData={k:item.name,meta:item};
+        sc.add(mesh);v.ms.push(mesh);v.parts[item.name]={mesh,em:0,meta:item};
+        box.expandByObject(mesh);
+      });
+      if(!box.isEmpty()){
+        const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()).length();
+        v.defTg={x:c.x,y:c.y,z:c.z};v.defD=Math.max(40,sz*1.35);
+      }else{v.defTg={x:0,y:0,z:0};v.defD=260}
+      v.reset();
+    };
+    v.select=k=>{
+      if(v.sel&&v.parts[v.sel])v.parts[v.sel].mesh.material.emissive.setHex(0);
+      v.sel=k;
+      if(k&&v.parts[k])v.parts[k].mesh.material.emissive.setHex(0x554400);
+      v.dirty=true;onPick(k);
+    };
+    v.setVisible=(k,vis)=>{if(v.parts[k]){v.parts[k].mesh.visible=vis;v.dirty=true}};
+    cv.onpointerup=e=>{if(dn&&Math.hypot(e.clientX-dn.x0,e.clientY-dn.y0)<4){const b=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1),cam);const h=rc.intersectObjects(v.ms.filter(m=>m.visible))[0];v.select(h?h.object.userData.k:null)}dn=null};
+  }else{
+    const ctx=cv.getContext("2d");
+    v.defTg={x:0,y:0,z:0};v.defD=260;
+    v.apply=()=>{v.dirty=true};
+    v.size=()=>{const e=cv.parentElement;if(!e.clientWidth)return;cv.width=e.clientWidth;cv.height=e.clientHeight;v.dirty=true};
+    new ResizeObserver(()=>v.size()).observe(cv.parentElement);
+    v.loadMeshes=list=>{v.meshesData=list.map(x=>({...x,visible:true}));v.parts={};list.forEach(x=>v.parts[x.name]={meta:x});v.reset()};
+    v.setVisible=(k,vis)=>{const f=v.meshesData.find(x=>x.name===k);if(f){f.visible=vis;v.dirty=true}};
+    v.select=k=>{v.sel=k;onPick(k)};
+    v.tick=()=>{
+      if(v.auto){v.th+=.012;v.dirty=true}
+      if(!v.dirty)return;v.dirty=false;
+      const w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);
+      const cx=w/2,cy=h/2,ct=Math.cos(v.th),st=Math.sin(v.th),cp=Math.cos(v.ph),sp=Math.sin(v.ph),scale=Math.min(w,h)/Math.max(10,v.d)*1.4;
+      v.meshesData.forEach(m=>{
+        if(!m.visible)return;ctx.fillStyle=m.color||"#4a78d8";ctx.globalAlpha=m.opacity??0.7;
+        const p=m.positions,step=Math.max(3,((p.length/3/800)|0)*3);
+        for(let i=0;i<p.length;i+=step){
+          const x=p[i]-(v.defTg?.x||0),y=p[i+1]-(v.defTg?.y||0),z=p[i+2]-(v.defTg?.z||0);
+          const rx=ct*x-st*z,ry=sp*(st*x+ct*z)+cp*y;
+          ctx.fillRect(cx+rx*scale,cy-ry*scale,2.2,2.2);
+        }
+      });
+      ctx.globalAlpha=1;ctx.fillStyle="#8394ac";ctx.font="12px system-ui";ctx.fillText("Offline 3D Preview (Three.js CDN unavailable)",12,h-12);
+    };
+    cv.onpointerup=()=>{dn=null};
+  }
+  v.reset=()=>{v.th=.55;v.ph=1.35;v.d=v.defD||260;v.tg={...(v.defTg||{x:0,y:0,z:0})};v.apply()};
+  v.zoom=f=>{v.d=Math.min(2500,Math.max(15,v.d*f));v.apply()};
+  cv.onpointerdown=e=>{dn={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,p:v.pan||e.shiftKey||e.button===2};cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.x=e.clientX;dn.y=e.clientY;if(dn.p){v.tg.x-=dx*.25;v.tg.y+=dy*.25}else{v.th-=dx*.008;v.ph=Math.min(3,Math.max(.15,v.ph-dy*.008))}v.apply()};
+  cv.addEventListener("wheel",e=>{e.preventDefault();v.zoom(1+e.deltaY*.001)},{passive:false});cv.oncontextmenu=e=>e.preventDefault();
+  return v;
+}
+
+function sel1(k){
+  const el=$("#info");if(!k){el.innerHTML="Click a structure in the 3D view or list.";return}
+  const meta=V1?.parts[k]?.meta,st=meta?.stats||{},low=k.toLowerCase();
+  const baseInfo=low.includes("stone")?INFO.stone:low.includes("tum")?INFO.tumor:low.includes("cyst")?INFO.cyst:low.includes("kidney")?INFO.kidney:[k,"Reconstructed anatomical structure"];
+  el.innerHTML=`<b>${esc(k)}</b><p>${esc(baseInfo[1])}</p><div class="kv">
+    <span>Type</span><span>${esc(meta?.type||"structure")}</span>
+    <span>Volume (mm³)</span><span>${st.volume_mm3!=null?st.volume_mm3:"—"}</span>
+    <span>Diameter (mm)</span><span>${st.max_diameter_mm||st.diameter_mm||"—"}</span>
+    <span>Mean HU</span><span>${st.mean_hu!=null?st.mean_hu:"—"}</span>
+    <span>Provenance</span><span>${esc(st.provenance||"—")}</span>
+  </div>`;
+  $$("#tg input").forEach(c=>c.closest("label").style.fontWeight=c.dataset.k===k?800:400);
+}
+
+async function rmod(){
+  if(!V1){V1=makeViewer($("#c1"),sel1);bindViewerBtns()}
+  V1.size();
+  const opts=[];
+  if(STATE.reconstruction?.has_meshes)opts.push({val:"active",label:"Active CT Reconstruction ("+STATE.reconstruction.source_name+")"});
+  (STATE.patients||[]).forEach(p=>(p.studies||[]).forEach(s=>{
+    if(s.model_status==="ready"&&s.model_id)opts.push({val:s.model_id,label:`${p.patient_id} · ${s.study_id} (${s.model_id})`});
+  }));
+  const ms=$("#msel");
+  ms.innerHTML=opts.map(o=>`<option value="${esc(o.val)}">${esc(o.label)}</option>`).join("")||`<option value="">No 3D models yet</option>`;
+  if(window._forceModelId&&opts.some(o=>o.val===window._forceModelId)){ms.value=window._forceModelId;window._forceModelId=null}
+  ms.onchange=()=>loadSelected3dModel(ms.value);
+  $("#export-row").style.display=STATE.reconstruction?.has_meshes?"inline-flex":"none";
+  setM(0);
+  await loadSelected3dModel(ms.value);
+}
+
+async function loadSelected3dModel(val){
+  if(!val){$("#tg").innerHTML=`<div class="mut">Load KiTS23 sample or upload a CT in CT Scans first.</div>`;return}
+  try{
+    const url=val==="active"?"/api/ui/model-meshes?source=active":`/api/ui/model-meshes?model_id=${encodeURIComponent(val)}`;
+    const data=await api(url);
+    const list=data.meshes||[];
+    V1.loadMeshes(list);
+    $("#tg").innerHTML=list.map(m=>`<label class="t"><input type="checkbox" checked data-k="${esc(m.name)}"> <span style="display:inline-block;width:10px;height:10px;border-radius:99px;background:${esc(m.color)}"></span><a style="cursor:pointer" data-s="${esc(m.name)}">${esc(m.name)}</a></label>`).join("")||`<div class="mut">No meshes found.</div>`;
+    $$("#tg input").forEach(c=>c.onchange=()=>V1.setVisible(c.dataset.k,c.checked));
+    $$("#tg a").forEach(a=>a.onclick=()=>V1.select(a.dataset.s));
+    $("#mt").textContent=(val==="active"?"Active CT reconstruction":"Backend package "+val)+" · drag/scroll/Shift-drag, click structures";
+  }catch(e){toast("3D load failed: "+e.message)}
+}
+
+function bindViewerBtns(){
+  $("#b-rs").onclick=()=>V1.reset();$("#b-zi").onclick=()=>V1.zoom(.8);$("#b-zo").onclick=()=>V1.zoom(1.25);
+  $("#b-pn").onclick=e=>{V1.pan=!V1.pan;e.target.textContent="✥ Pan: "+(V1.pan?"on":"off")};
+  $("#b-ar").onclick=e=>{V1.auto=!V1.auto;e.target.textContent="⟳ Auto-rotate: "+(V1.auto?"on":"off")};
+}
+const setM=m=>{
+  const wrap=$("#msdw"),frm=$("#msd");
+  if(m&&!frm.src)frm.src="https://human.biodigital.com/widget/?be=2SZB&initial.hand-hint=true&ui-info=true&ui-fullscreen=true&ui-center=false&ui-dissect=true&ui-zoom=true&ui-help=true&ui-tools-display=primary&uaid=3ab5v";
+  wrap.style.display=m?"":"none";$("#m-msd").className="b "+(m?"on":"g");$("#m-sim").className="b "+(m?"g":"on");
+  ["rs","zi","zo","pn","ar"].forEach(k=>{const b=$("#b-"+k);if(b)b.disabled=!!m});
+};
+$("#m-msd").onclick=()=>setM(1);$("#m-sim").onclick=()=>setM(0);
+
+/* ---------- Publish to Unity ---------- */
+function rpub(){
+  const pts=STATE.patients||[],rec=STATE.reconstruction||{};
+  if(selP){$("#pub-pid").value=selP;const p=gp(selP);$("#pub-sid").value=(p?.studies&&p.studies[0]?.study_id)||("STUDY-"+selP.replace(/^ST-/,""))}
+  $("#pub-banner").innerHTML=STATE.health.backend_online
+    ?`<div class="okbox">Backend ONLINE at <code>${esc(STATE.health.backend_url)}</code> — Ready to publish Contract 3 packages to Unity.</div>`
+    :`<div class="warnbox">Backend OFFLINE — start <code>START_BACKEND.bat</code> before publishing packages to Unity.</div>`;
+  const hasSeg=rec.has_volume&&(rec.has_mask||rec.mesh_mode==="segmentation");
+  $("#btn-publish").disabled=!hasSeg;
+  $("#pub-req-hint").textContent=hasSeg?"Ready: segmented CT + mask loaded.":"Load sample case or upload CT + segmentation mask in CT Scans first.";
+
+  const rows=[];
+  pts.forEach(p=>{
+    const sts=p.studies||[];
+    if(!sts.length){rows.push(`<tr><td><b>${esc(p.patient_id)}</b></td><td>—</td><td>—</td><td>${bd("pending")}</td><td>—</td><td>—</td></tr>`);return}
+    sts.forEach(s=>rows.push(`<tr><td><b>${esc(p.patient_id)}</b></td><td>${esc(s.study_id)}</td><td>${bd(s.status)}</td><td>${bd(s.model_status)}</td><td>${esc(s.model_id||"—")}</td><td>${s.is_synthetic==null?"—":(s.is_synthetic?"Yes":"No")}</td></tr>`));
+  });
+  $("#pub-tbl").innerHTML=rows.join("")||`<tr><td colspan=6 class="mut">No patients registered on backend yet.</td></tr>`;
+
+  if(STATE.last_published?.model_id){
+    const lp=STATE.last_published;
+    $("#pub-result").innerHTML=`<div class="okbox">Published Model <b>${esc(lp.model_id)}</b> (Patient <code>${esc(lp.patient_id)}</code>, Study <code>${esc(lp.study_id)}</code>). Open Unity or click <b>Launch Unity Simulator</b> and press <b>Refresh</b> on the patient list.</div>`;
+  }
+}
+
+$("#btn-publish").onclick=async()=>{
+  const b=$("#btn-publish");b.disabled=true;toast("Building Contract 3 package & publishing to Unity backend…");
+  try{
+    const res=await api("/api/ui/publish",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      patient_id:$("#pub-pid").value.trim(),
+      study_id:$("#pub-sid").value.trim(),
+      provenance:$("#pub-prov").value,
+      source_description:$("#pub-desc").value.trim(),
+      insert_synthetic_stone:$("#pub-stone").checked,
+      add_generic_centerlines:$("#pub-centerlines").checked,
+      stone_calyx:$("#pub-calyx").value,
+      stone_seed:$("#pub-seed").value.trim()||null,
+      include_tumor:$("#pub-tumor").checked,
+      include_cyst:$("#pub-cyst").checked
+    })});
+    toast("Published "+res.published.model_id+" to Unity backend!");
+    await refreshAll();
+  }catch(e){toast("Publish failed: "+e.message)}finally{b.disabled=false}
+};
+
+async function launchUnity(){
+  try{const r=await api("/api/ui/launch-unity",{method:"POST"});toast(r.message||"Unity launched")}
+  catch(e){toast(e.message)}
+}
+$("#btn-launch-unity").onclick=launchUnity;
+
+/* ---------- Reports & Session History ---------- */
+async function loadReports(){
+  try{REPORTS=await api("/api/ui/reports")}catch(e){REPORTS={items:[]}}
+}
+
+function rrep(){
+  const items=REPORTS.items||[];
+  if(!items.length){
+    $("#rtb").innerHTML=`<tr><td colspan=4 class="mut">No Unity simulation sessions recorded yet. Run a session in Unity and click End Session &amp; Report.</td></tr>`;
+    $("#rdet").innerHTML=`<div class="mut">No sessions available yet.</div>`;
+    return;
+  }
+  if(!selSession||!items.some(x=>x.session_id===selSession))selSession=items[0].session_id;
+  $("#rtb").innerHTML=items.map(it=>`<tr class="pr ${it.session_id===selSession?"sel":""}" data-id="${esc(it.session_id)}"><td><b>${esc(it.session_id)}</b><br>${bd(it.status||"active")}</td><td>${esc(it.patient_id)}<br><small class="mut">${esc(it.study_id)}</small></td><td>${esc((it.started_utc||"").slice(0,10))}</td><td>${fmt(it.duration_s)}<br><small class="mut">${it.event_count} events</small></td></tr>`).join("");
+  $$("#rtb tr.pr").forEach(tr=>tr.onclick=()=>{selSession=tr.dataset.id;loadSessionDetail(selSession);$$("#rtb tr.pr").forEach(x=>x.classList.toggle("sel",x.dataset.id===selSession))});
+  loadSessionDetail(selSession);
+}
+
+async function loadSessionDetail(sid){
+  $("#rdet").innerHTML=`<div class="mut">Loading session report &amp; event timeline…</div>`;
+  try{
+    const d=await api(`/api/ui/reports/${encodeURIComponent(sid)}`);
+    const r=d.report,sum=r.summary||{},evs=d.events||[];
+    const rid=r.report_id||sid;
+    $("#rdet").innerHTML=`
+    <div class="row" style="justify-content:space-between"><h3>${esc(rid)}</h3>${bd(sum.session_status||"completed")}</div>
+    <div class="kv">
+      <span>Patient / Study</span><span>${esc(r.patient_id)} / ${esc(r.study_id)}</span>
+      <span>Session ID</span><span>${esc(r.session_id)}</span>
+      <span>Procedure</span><span>${esc(r.procedure)}</span>
+      <span>Duration</span><span>${sum.total_duration_s!=null?sum.total_duration_s+" s ("+fmt(sum.total_duration_s)+")":"—"}</span>
+      <span>Recorded Events</span><span>${sum.event_count??evs.length}</span>
+      <span>Collisions</span><span>${sum.collision_count??0}</span>
+      <span>Path Length</span><span>${sum.instrument_path_length_mm??0} mm</span>
+      <span>Laser</span><span>${sum.laser_activation_count??0} activations · ${sum.laser_pulse_count??0} pulses · ${sum.laser_delivered_energy_j??0} J</span>
+      <span>Fragments</span><span>Generated ${sum.fragment_count_generated??0} · Retrieved ${sum.fragments_retrieved??0} (${sum.retrieved_volume_mm3??0} mm³)</span>
+      <span>Stone Residual / Init</span><span>Residual ${sum.residual_fragment_volume_mm3??"—"} mm³ / Initial ${sum.initial_stone_volume_mm3??"—"} mm³</span>
+    </div>
+    ${sum.data_warning?`<div class="warnbox" style="margin:10px 0">${esc(sum.data_warning)}</div>`:""}
+    <p class="mut" style="margin:8px 0">${esc(sum.disclaimer||"Recorded simulation data only – not clinical outcomes.")} · Log source: <b>${d.has_f9_log?esc("Unity F9 ("+d.f9_log_file+")"):"Backend session events"}</b></p>
+    <h3>Recorded timeline (${evs.length})</h3>
+    <div class="tl">${evs.slice(0,150).map(e=>`<div><i>${esc((e.timestamp||"").slice(11,19))}</i> <b>${esc(e.event_type)}</b> ${e.instrument_id?`<span class="mut">(${esc(e.instrument_id)})</span>`:""}</div>`).join("")||`<div class="mut">No events recorded</div>`}</div>
+    <div class="row" style="margin-top:12px">
+      <a class="b" href="/api/ui/reports/${encodeURIComponent(rid)}/download?fmt=pdf" download="${esc(rid)}.pdf">⬇ PDF</a>
+      <a class="b cy" href="/api/ui/reports/${encodeURIComponent(rid)}/download?fmt=docx" download="${esc(rid)}.docx">⬇ Word (.docx + JSON)</a>
+      <a class="b gr" href="/api/ui/reports/${encodeURIComponent(rid)}/download?fmt=xlsx" download="${esc(rid)}.xlsx">⬇ Excel (F9 Log .xlsx)</a>
+    </div>`;
+  }catch(e){
+    $("#rdet").innerHTML=`<div class="warnbox">Could not load report: ${esc(e.message)}</div>`;
+  }
+}
+$("#btn-rep-refresh").onclick=async()=>{await loadReports();rrep();toast("Sessions refreshed")};
+
+/* ---------- Settings ---------- */
+function rs(){
+  const c=STATE.settings||{},R_=(l,h)=>`<label class="srow"><span>${l}</span>${h}</label>`,i=(k,v,t="text")=>`<input id="s-${k}" type="${t}" value="${esc(v)}">`;
+  $("#v-settings").innerHTML=`<h2>Settings</h2><p class="mut">Profile, Unity backend link, display theme, and defaults.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Profile</h3>${R_("Full name",i("name",c.name))}${R_("Role",i("role",c.role))}${R_("Institution",i("org",c.org))}${R_("Email",i("mail",c.mail,"email"))}</div>
+    <div class="card"><h3>Backend &amp; Simulator</h3>${R_("Backend URL",i("backend_url",c.backend_url))}${R_("API Key",`<input id="s-key" type="password" placeholder="Leave blank to keep existing">`)}
+      ${R_("Default laser energy (J)",`<input id="s-J" type="number" min="0.2" max="2" step="0.1" value="${c.J}">`)}
+      ${R_("Default frequency (Hz)",`<input id="s-Hz" type="number" min="5" max="20" value="${c.Hz}">`)}</div>
+    <div class="card"><h3>Display &amp; Performance</h3>
+      ${R_("3D render quality",`<select id="s-q"><option value="2" ${c.q==2?"selected":""}>High (sharp)</option><option value="1" ${c.q==1?"selected":""}>Performance (fastest)</option></select>`)}
+      ${R_("Theme",`<select id="s-theme"><option value="dark" ${c.theme!=="light"?"selected":""}>Dark (Matte Bluey Black)</option><option value="light" ${c.theme==="light"?"selected":""}>Light</option></select>`)}
+      ${R_("Guided hints",`<input id="s-hints" type="checkbox" ${c.hints?"checked":""}>`)}</div>
+    <div class="card"><h3>Data &amp; Privacy</h3>
+      ${R_("Pseudonymized patient IDs",`<input type="checkbox" checked disabled>`)}
+      ${R_("Idle timeout (min)",`<input id="s-to" type="number" min="5" max="120" value="${c.to}">`)}
+      ${R_("Intended use",`<span class="mut">Research prototype only</span>`)}</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="b" id="s-save">Save changes</button><button class="b g" id="s-rst">Reset defaults</button></div>`;
+  $("#s-save").onclick=async()=>{
+    const g=k=>$("#s-"+k).value;
+    try{
+      await api("/api/ui/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        name:g("name"),role:g("role"),org:g("org"),mail:g("mail"),backend_url:g("backend_url"),
+        ...(g("key")?{backend_api_key:g("key")}:{}),
+        J:+g("J"),Hz:+g("Hz"),q:+g("q"),theme:g("theme"),hints:$("#s-hints").checked,to:+g("to")
+      })});
+      toast("Settings saved");await refreshAll();
+    }catch(e){toast("Save failed: "+e.message)}
+  };
+  $("#s-rst").onclick=async()=>{
+    await api("/api/ui/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({J:1,Hz:10,q:2,theme:"dark",hints:true,to:30,backend_url:"http://127.0.0.1:8000"})});
+    toast("Defaults restored");await refreshAll();
+  };
+}
+
+(function loop(){requestAnimationFrame(loop);if(cur==="models"&&V1)V1.tick()})();
+(async()=>{await loadReports();await refreshAll();go("dashboard")})();
+</script>
+</body>
+</html>

@@ -24,11 +24,26 @@ def get_session(db: Session, session_id: str) -> models.SimSession:
 
 def session_out(s: models.SimSession, db: Session) -> schemas.SessionOut:
     st = db.get(models.Study, s.study_pk)
+    pt = db.get(models.Patient, st.patient_pk) if st else None
     mp = db.get(models.ModelPackage, s.model_pk) if s.model_pk else None
     n = db.scalar(select(func.count()).select_from(models.SimEvent).where(models.SimEvent.session_pk == s.id))
-    return schemas.SessionOut(session_id=s.session_id, study_id=st.study_id, model_id=mp.model_id if mp else None,
+    return schemas.SessionOut(session_id=s.session_id, study_id=st.study_id,
+                              patient_id=pt.patient_id if pt else None,
+                              model_id=mp.model_id if mp else None,
                               procedure=s.procedure, status=s.status, started_utc=s.started_utc,
                               ended_utc=s.ended_utc, event_count=n)
+
+
+@router.get("", response_model=list[schemas.SessionOut], dependencies=[Depends(require("doctor", "service"))])
+def list_sessions(patient_id: str | None = None, study_id: str | None = None, skip: int = 0, limit: int = 200,
+                  db: Session = Depends(get_db)):
+    q = select(models.SimSession).join(models.Study, models.SimSession.study_pk == models.Study.id)
+    if patient_id:
+        q = q.join(models.Patient, models.Study.patient_pk == models.Patient.id).where(models.Patient.patient_id == patient_id)
+    if study_id:
+        q = q.where(models.Study.study_id == study_id)
+    q = q.order_by(models.SimSession.id.desc()).offset(max(skip, 0)).limit(min(max(limit, 1), 500))
+    return [session_out(s, db) for s in db.scalars(q)]
 
 
 @router.post("", response_model=schemas.SessionOut, status_code=201, dependencies=[Depends(require("doctor", "service"))])

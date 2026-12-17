@@ -1,0 +1,21 @@
+# SurgiTwin Member 4 agent rules (read first, keep answers short)
+
+Repo D:\Srujana-AI-Final, Unity project unity\integrated (Unity 6000.3.28f1, URP, new Input System). Member 4 code: Assets\Scripts\Simulation\*. New code goes under Assets\Scripts\Simulation\<Feature>\ and Assets\Tests\.
+
+Do not touch team_m1, team_m2, team_auto, kits_pipeline, model_packages, D:\SurgiTwin_M4_Sandbox. Member 3 files (Assets\Scripts\Surgical, Assets\Editor): edit only when required, minimal lines, list each.
+
+Frame: +X right, +Y superior, +Z anterior. Metres, degrees, joules, seconds. Layers: Scope 3, UI 5, Anatomy 6, Stone 7, Fragment 8.
+
+Git: local only, never push. Create branch member4/<stage> from HEAD, one commit "M4 <stage>: <summary>".
+
+Code: add public members only, never rename or remove. New behaviour behind a public bool flag. Display-only features default true. Behaviour or physics features default true ONLY if the existing smoke test still passes unchanged, otherwise default false and say so. Unity 6 API (linearVelocity, linearDamping). No per-frame allocations, no per-frame Debug.Log. Create objects once. Material assets, not Shader.Find at runtime.
+
+Every physical constant lives in a settings class marked "UNCALIBRATED placeholder". Any HUD or log text showing such values says "simulated". No clinical claims, no perforation or injury outcomes.
+
+Events: only the 12 backend types in team_m1\backend\app\metrics.py go to the backend. New event types are LOCAL ONLY; list them in docs\EVENT_MAPPING.md under "Pending Member 1".
+
+Keys: before adding a key, scan all Key fields; list any new key in docs\CONTROLS.md.
+
+Verify (cheap): (1) Unity batchmode compile, same command as docs\logs\phase4_compile.log, exit 0, no "error CS". (2) The NEW tests plus SmokeTestRunner.RunAll once at the end: overall_passed true, errors 0, mass relErr <= 0.01 %. Do not rerun the full suite after every edit.
+
+Credit saving: read only the files you need (search first, never open whole folders). Small patches, no full-file rewrites. Max 2 fix attempts per failure, then STOP and report. No new markdown docs beyond one-line additions to the docs named above. Final report max 20 lines: PASS/FAIL, files changed, key log lines with exit codes, test counts, 4 manual checks for me, open risks. Then STOP.
