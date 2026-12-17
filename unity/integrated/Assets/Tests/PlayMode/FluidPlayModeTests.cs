@@ -146,6 +146,10 @@ namespace SurgiTwin.Tests.PlayMode
             Assert.Greater(fx.HazeAlpha, 0.01f, "Dust load should induce non-zero endoscope haze overlay.");
             Assert.IsFalse(fx.StreamParticleSystem.collision.enabled);
             Assert.IsFalse(fx.DriftParticleSystem.collision.enabled);
+            Assert.LessOrEqual(fx.StreamParticleSystem.main.startSize.constant, 0.00025f, "Stream droplets should stay small in close endoscope view.");
+            Assert.LessOrEqual(fx.DriftParticleSystem.main.startSize.constant, 0.00025f, "Drift specks should stay small in close endoscope view.");
+            Assert.LessOrEqual(fx.StreamParticleSystem.GetComponent<ParticleSystemRenderer>().maxParticleSize, 0.05f);
+            Assert.LessOrEqual(fx.DriftParticleSystem.GetComponent<ParticleSystemRenderer>().maxParticleSize, 0.05f);
 
             // Pump OFF -> stops and clears within 1.0 s
             kit.irrigation.SetPump(false);

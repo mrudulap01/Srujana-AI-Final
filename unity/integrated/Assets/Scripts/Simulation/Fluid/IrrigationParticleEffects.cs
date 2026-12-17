@@ -19,8 +19,11 @@ namespace SurgiTwin.Simulation.Fluid
         [SerializeField] private int streamMaxParticles = 150;
         [SerializeField] private int driftMaxParticles = 150;
         [SerializeField] private float referenceMaxFlowMlMin = 60f;
-        [SerializeField] private Color streamTint = new Color(0.75f, 0.90f, 1.0f, 0.36f);
-        [SerializeField] private Color driftTint = new Color(0.86f, 0.80f, 0.65f, 0.40f);
+        [SerializeField] private float streamStartSizeM = 0.00018f;
+        [SerializeField] private float driftStartSizeM = 0.00014f;
+        [SerializeField] private float maxParticleViewportSize = 0.03f;
+        [SerializeField] private Color streamTint = new Color(0.75f, 0.90f, 1.0f, 0.24f);
+        [SerializeField] private Color driftTint = new Color(0.86f, 0.80f, 0.65f, 0.28f);
         [SerializeField] private Color hazeTint = new Color(0.84f, 0.77f, 0.62f, 1f);
         [SerializeField] private Color bleedHazeTint = new Color(0.78f, 0.16f, 0.15f, 1f);
 
@@ -95,11 +98,12 @@ namespace SurgiTwin.Simulation.Fluid
                 ? Mathf.Clamp01(flowMlMin / Mathf.Max(5f, referenceMaxFlowMlMin))
                 : 0f;
 
-            // Update emitter poses in world space right at scope tip
-            streamSystem.transform.SetPositionAndRotation(tip.position, tip.rotation);
+            // Offset emitters ahead of the endoscope near-clip so droplets never block the lens
             Vector3 forward = tip.forward;
             Vector3 backDir = -forward;
-            driftSystem.transform.position = tip.position + forward * 0.008f;
+            Vector3 channelExit = tip.position + forward * 0.0022f + tip.right * 0.0006f - tip.up * 0.0006f;
+            streamSystem.transform.SetPositionAndRotation(channelExit, tip.rotation);
+            driftSystem.transform.position = tip.position + forward * 0.011f;
             driftSystem.transform.rotation = Quaternion.LookRotation(backDir, tip.up);
 
             UpdateParticleModules(pumpOn && effectsVisible, flowNorm);
@@ -219,11 +223,11 @@ namespace SurgiTwin.Simulation.Fluid
                     "TipStreamParticles",
                     streamCap,
                     startLifetime: 0.40f,
-                    startSize: 0.0009f,
+                    startSize: Mathf.Max(0.00005f, streamStartSizeM),
                     color: streamTint,
                     shapeType: ParticleSystemShapeType.Cone,
-                    shapeRadius: 0.00045f,
-                    coneAngle: 12f);
+                    shapeRadius: 0.00028f,
+                    coneAngle: 10f);
             }
 
             if (driftSystem == null)
@@ -231,12 +235,12 @@ namespace SurgiTwin.Simulation.Fluid
                 driftSystem = CreateChildSystem(
                     "LumenDriftParticles",
                     driftCap,
-                    startLifetime: 0.65f,
-                    startSize: 0.00075f,
+                    startLifetime: 0.38f,
+                    startSize: Mathf.Max(0.00005f, driftStartSizeM),
                     color: driftTint,
                     shapeType: ParticleSystemShapeType.Sphere,
-                    shapeRadius: 0.007f,
-                    coneAngle: 20f);
+                    shapeRadius: 0.005f,
+                    coneAngle: 18f);
             }
         }
 
@@ -298,6 +302,7 @@ namespace SurgiTwin.Simulation.Fluid
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = false;
                 renderer.renderMode = ParticleSystemRenderMode.Billboard;
+                renderer.maxParticleSize = Mathf.Clamp(maxParticleViewportSize, 0.005f, 0.1f);
             }
 
             return ps;
