@@ -55,6 +55,14 @@ namespace SurgiTwin.Simulation.Fluid
         [Header("Visibility Model (UNCALIBRATED placeholders)")]
         [Tooltip("Exponential Beer-Lambert-like dust attenuation constant k (UNCALIBRATED placeholder).")]
         public float visibilityAttenuationK = 500f;
+        [Tooltip("Exponential optical attenuation constant k_bleed for blood obscurant (UNCALIBRATED placeholder).")]
+        public float bleedVisibilityAttenuationK = 2500f;
+
+        [Header("Ureter Distension (UNCALIBRATED placeholders)")]
+        [Tooltip("Radial distension compliance per Pa of intrarenal pressure above baseline (1/Pa, UNCALIBRATED placeholder).")]
+        public float ureterDistensionCompliancePerPa = 6e-5f;
+        [Tooltip("Maximum fractional radial distension clamped to +20% (0.20, UNCALIBRATED placeholder).")]
+        public float ureterMaxDistensionFraction = 0.20f;
 
         [Header("Warnings & Hysteresis (UNCALIBRATED placeholders)")]
         [Tooltip("Simulated intrarenal pressure warning threshold in mmHg (UNCALIBRATED placeholder).")]

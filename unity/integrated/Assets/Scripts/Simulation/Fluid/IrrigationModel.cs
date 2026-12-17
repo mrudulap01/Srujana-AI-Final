@@ -70,7 +70,9 @@ namespace SurgiTwin.Simulation.Fluid
             double sheathInnerRadiusM,
             bool stentPlaced,
             out double rIn,
-            out double rOut)
+            out double rOut,
+            double currentIntrarenalPressurePa = 0.0,
+            bool distensibleUreter = false)
         {
             double mu = settings.viscosityPaS;
             double chRo = settings.workingChannelRadiusM;
@@ -87,10 +89,22 @@ namespace SurgiTwin.Simulation.Fluid
             }
             else
             {
-                // Distensible native ureter around the scope coapts up to unsheathedMaxGapM
+                // Distensible native ureter around the scope coapts up to unsheathedMaxGapM,
+                // and widens with intrarenal pressure delta when distensibleUreter is enabled (model only).
                 double baseR = lumenUreterRadiusM > 0.0 ? lumenUreterRadiusM : settings.defaultUreterRadiusM;
+                if (distensibleUreter)
+                {
+                    double p0Pa = settings.atmosphericPressureCmH2O * PaPerCmH2O;
+                    double dp = Math.Max(0.0, currentIntrarenalPressurePa - p0Pa);
+                    double maxFrac = Math.Max(0.0, settings.ureterMaxDistensionFraction);
+                    double factor = 1.0 + Math.Min(maxFrac, Math.Max(0.0, settings.ureterDistensionCompliancePerPa) * dp);
+                    baseR *= factor;
+                }
                 double minRo = riScope + settings.minClearanceGapM;
-                double maxUnsheathedRo = riScope + Math.Max(settings.unsheathedMaxGapM, settings.minClearanceGapM);
+                double capGap = distensibleUreter
+                    ? Math.Max(settings.unsheathedMaxGapM, baseR - riScope)
+                    : settings.unsheathedMaxGapM;
+                double maxUnsheathedRo = riScope + Math.Max(capGap, settings.minClearanceGapM);
                 double roUreter = Math.Min(Math.Max(baseR, minRo), maxUnsheathedRo);
                 rOut = AnnulusResistance(mu, settings.ureterLengthM, roUreter, riScope);
             }
@@ -124,7 +138,8 @@ namespace SurgiTwin.Simulation.Fluid
             double lumenUreterRadiusM,
             bool sheathPlaced,
             double sheathInnerRadiusM,
-            bool stentPlaced)
+            bool stentPlaced,
+            bool distensibleUreter = false)
         {
             if (settings == null || dt <= 0f) return;
 
@@ -136,7 +151,9 @@ namespace SurgiTwin.Simulation.Fluid
                 sheathInnerRadiusM,
                 stentPlaced,
                 out double rIn,
-                out double rOut);
+                out double rOut,
+                IntrarenalPressurePa,
+                distensibleUreter);
 
             EffectiveInflowResistance = rIn;
             EffectiveOutflowResistance = rOut;

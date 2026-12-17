@@ -11,6 +11,7 @@ using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
+using SurgiTwin.Simulation.Tissue;
 using SurgiTwin.Surgical;
 using SurgiTwin.Visualization;
 using TMPro;
@@ -153,6 +154,18 @@ namespace SurgiTwin.EditorTools
 
             IrrigationParticleEffects irrigationFx = scope.GetComponent<IrrigationParticleEffects>() ?? scope.gameObject.AddComponent<IrrigationParticleEffects>();
             EditorUtility.SetDirty(irrigationFx);
+
+            TissueSystem tissue = scope.GetComponent<TissueSystem>() ?? scope.gameObject.AddComponent<TissueSystem>();
+            EnsureTissueMaterials(out Material bleedParticleMat, out Material bleedDecalMat);
+            tissue.scope = scope;
+            tissue.laser = laser;
+            tissue.fluid = fluid;
+            tissue.bleedParticleMaterial = bleedParticleMat;
+            tissue.bleedDecalMaterial = bleedDecalMat;
+            tissue.ResolveDependencies();
+            fluid.ResolveDependencies();
+            EditorUtility.SetDirty(fluid);
+            EditorUtility.SetDirty(tissue);
 
             FragmentPusher pusher = scope.GetComponent<FragmentPusher>() ?? scope.gameObject.AddComponent<FragmentPusher>();
             pusher.ResolveDependencies();
@@ -306,6 +319,45 @@ namespace SurgiTwin.EditorTools
                 appSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(appearance);
             }
+        }
+
+        private static void EnsureTissueMaterials(out Material particleMat, out Material decalMat)
+        {
+            const string resDir = "Assets/Resources";
+            if (!AssetDatabase.IsValidFolder(resDir))
+            {
+                AssetDatabase.CreateFolder("Assets", "Resources");
+            }
+
+            const string particlePath = "Assets/Resources/TissueBleedParticle.mat";
+            particleMat = AssetDatabase.LoadAssetAtPath<Material>(particlePath);
+            if (particleMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit")
+                            ?? Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Sprites/Default");
+                particleMat = new Material(sh) { name = "TissueBleedParticle" };
+                if (particleMat.HasProperty("_Surface")) particleMat.SetFloat("_Surface", 1f);
+                if (particleMat.HasProperty("_BaseColor")) particleMat.SetColor("_BaseColor", new Color(0.8f, 0.1f, 0.1f, 0.8f));
+                particleMat.renderQueue = 3100;
+                AssetDatabase.CreateAsset(particleMat, particlePath);
+            }
+
+            const string decalPath = "Assets/Resources/TissueBleedDecal.mat";
+            decalMat = AssetDatabase.LoadAssetAtPath<Material>(decalPath);
+            if (decalMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Unlit")
+                            ?? Shader.Find("Sprites/Default");
+                decalMat = new Material(sh) { name = "TissueBleedDecal" };
+                if (decalMat.HasProperty("_Surface")) decalMat.SetFloat("_Surface", 1f);
+                if (decalMat.HasProperty("_ZWrite")) decalMat.SetFloat("_ZWrite", 0f);
+                if (decalMat.HasProperty("_BaseColor")) decalMat.SetColor("_BaseColor", new Color(0.7f, 0.05f, 0.05f, 0.78f));
+                decalMat.renderQueue = 3050;
+                AssetDatabase.CreateAsset(decalMat, decalPath);
+            }
+
+            AssetDatabase.SaveAssets();
         }
 
         private static GameObject FindRootByName(Scene scene, string exactName)

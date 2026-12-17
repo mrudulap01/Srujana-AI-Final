@@ -6,6 +6,7 @@ using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
+using SurgiTwin.Simulation.Tissue;
 using UnityEngine;
 
 namespace SurgiTwin.Simulation.Fluid
@@ -32,6 +33,7 @@ namespace SurgiTwin.Simulation.Fluid
         public LaserMachine laser;
         public BasketController basket;
         public InstrumentKit instrumentKit;
+        public TissueSystem tissueSystem;
 
         public IrrigationModel Irrigation { get; private set; } = new IrrigationModel();
         public ThermalModel Thermal { get; private set; } = new ThermalModel();
@@ -98,6 +100,7 @@ namespace SurgiTwin.Simulation.Fluid
             if (laser == null) laser = GetComponent<LaserMachine>();
             if (basket == null) basket = GetComponent<BasketController>();
             if (instrumentKit == null) instrumentKit = GetComponent<InstrumentKit>();
+            if (tissueSystem == null) tissueSystem = GetComponent<TissueSystem>();
         }
 
         public void ResetSimulation()
@@ -166,8 +169,9 @@ namespace SurgiTwin.Simulation.Fluid
             bool sheathPlaced = instrumentKit != null && instrumentKit.accessSheath != null && instrumentKit.accessSheath.IsPlaced;
             double sheathInnerRadius = instrumentKit != null ? instrumentKit.settings.sheathInnerDiameterM * 0.5 : 0.0018;
             bool stentPlaced = instrumentKit != null && instrumentKit.djStent != null && instrumentKit.djStent.IsPlaced;
+            bool distensible = tissueSystem != null && tissueSystem.distensibleUreter;
 
-            Irrigation.Step(dt, settings, pumpPressure, pumpOn, rodRadius, ureterRadius, sheathPlaced, sheathInnerRadius, stentPlaced);
+            Irrigation.Step(dt, settings, pumpPressure, pumpOn, rodRadius, ureterRadius, sheathPlaced, sheathInnerRadius, stentPlaced, distensible);
 
             double avgLaserPowerW = (laser != null && laser.IsFiring) ? laser.settings.AveragePowerW : 0.0;
             Thermal.Step(dt, settings, avgLaserPowerW, Irrigation.OutflowM3s);

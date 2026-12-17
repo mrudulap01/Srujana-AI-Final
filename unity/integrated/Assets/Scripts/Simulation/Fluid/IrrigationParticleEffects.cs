@@ -22,6 +22,7 @@ namespace SurgiTwin.Simulation.Fluid
         [SerializeField] private Color streamTint = new Color(0.75f, 0.90f, 1.0f, 0.36f);
         [SerializeField] private Color driftTint = new Color(0.86f, 0.80f, 0.65f, 0.40f);
         [SerializeField] private Color hazeTint = new Color(0.84f, 0.77f, 0.62f, 1f);
+        [SerializeField] private Color bleedHazeTint = new Color(0.78f, 0.16f, 0.15f, 1f);
 
         private FluidSimulationManager fluid;
         private GameObject effectsRoot;
@@ -37,7 +38,14 @@ namespace SurgiTwin.Simulation.Fluid
         public ParticleSystem StreamParticleSystem => streamSystem;
         public ParticleSystem DriftParticleSystem => driftSystem;
         public float HazeAlpha => currentHazeAlpha;
-        public Color HazeTint => hazeTint;
+        public Color HazeTint
+        {
+            get
+            {
+                float bf = fluid != null && fluid.Visibility != null ? Mathf.Clamp01(fluid.Visibility.BleedFraction) : 0f;
+                return Color.Lerp(hazeTint, bleedHazeTint, bf);
+            }
+        }
         public int TotalLiveParticles =>
             (streamSystem != null ? streamSystem.particleCount : 0) +
             (driftSystem != null ? driftSystem.particleCount : 0);

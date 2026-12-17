@@ -14,6 +14,7 @@ using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
 using SurgiTwin.Simulation.Replay;
+using SurgiTwin.Simulation.Tissue;
 using TMPro;
 using UnityEngine;
 
@@ -66,6 +67,7 @@ namespace SurgiTwin.Surgical
         private BasketController hookedBasket;
         private InstrumentKit hookedKit;
         private FluidSimulationManager hookedFluid;
+        private TissueSystem hookedTissue;
         private bool hasInitialPose;
         private float lastRecordedDepth;
         private float lastRecordedArticulation;
@@ -226,6 +228,8 @@ namespace SurgiTwin.Surgical
                 if (kit != null) HookInstrumentKit(kit);
                 FluidSimulationManager fluid = scope.GetComponent<FluidSimulationManager>();
                 if (fluid != null) HookFluidSimulation(fluid);
+                TissueSystem tissue = scope.GetComponent<TissueSystem>();
+                if (tissue != null) HookTissueSystem(tissue);
             }
             if (laser != null)
             {
@@ -288,6 +292,14 @@ namespace SurgiTwin.Surgical
             hookedFluid.LocalTelemetryEmitted += HandleLocalOnlyTelemetry;
         }
 
+        public void HookTissueSystem(TissueSystem tissue)
+        {
+            UnhookTissueSystem();
+            if (tissue == null) return;
+            hookedTissue = tissue;
+            hookedTissue.LocalTelemetryEmitted += HandleLocalOnlyTelemetry;
+        }
+
         private void HandleLocalOnlyTelemetry(string eventType, string instrumentId, Vector3 pos, Dictionary<string, object> parameters)
         {
             if (sessionEnded || string.IsNullOrEmpty(eventType)) return;
@@ -313,6 +325,7 @@ namespace SurgiTwin.Surgical
             UnhookBasket();
             UnhookInstrumentKit();
             UnhookFluidSimulation();
+            UnhookTissueSystem();
         }
 
         private void UnhookScope()
@@ -371,6 +384,15 @@ namespace SurgiTwin.Surgical
             {
                 hookedFluid.LocalTelemetryEmitted -= HandleLocalOnlyTelemetry;
                 hookedFluid = null;
+            }
+        }
+
+        private void UnhookTissueSystem()
+        {
+            if (hookedTissue != null)
+            {
+                hookedTissue.LocalTelemetryEmitted -= HandleLocalOnlyTelemetry;
+                hookedTissue = null;
             }
         }
 
@@ -720,12 +742,19 @@ namespace SurgiTwin.Surgical
 
         private void WriteLocalFluidSummary()
         {
-            if (hookedFluid == null) return;
+            if (hookedFluid == null && hookedTissue == null) return;
             EnsureOfflineSessionId();
             string summaryPath = Path.Combine(Application.persistentDataPath, $"fluid_metrics_{activeSessionId}.json");
             try
             {
-                var payload = hookedFluid.BuildSessionResultsDictionary();
+                var payload = hookedFluid != null
+                    ? hookedFluid.BuildSessionResultsDictionary()
+                    : new Dictionary<string, object>();
+                if (hookedTissue != null)
+                {
+                    foreach (var kv in hookedTissue.BuildSessionResultsDictionary())
+                        payload[kv.Key] = kv.Value;
+                }
                 payload["session_id"] = activeSessionId;
                 payload["simulated"] = true;
                 File.WriteAllText(summaryPath, JsonConvert.SerializeObject(payload, Formatting.Indented));

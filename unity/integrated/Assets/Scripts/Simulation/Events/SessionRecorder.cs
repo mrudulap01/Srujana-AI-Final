@@ -9,6 +9,7 @@ using SurgiTwin.Simulation.Fluid;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
+using SurgiTwin.Simulation.Tissue;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -54,6 +55,9 @@ namespace SurgiTwin.Simulation.Events
         public float max_fluid_temperature_rise_k;
         public float min_visibility = 1f;
         public float mean_flow_ml_min;
+        public int bleeding_events;
+        public double total_bleed_mm3;
+        public float max_irritation;
         public string note = "Simulated, UNCALIBRATED local session archive (FR-069).";
     }
 
@@ -85,6 +89,7 @@ namespace SurgiTwin.Simulation.Events
         public BasketController basket;
         public InstrumentKit instrumentKit;
         public FluidSimulationManager fluidManager;
+        public TissueSystem tissueSystem;
 
         [Header("Recording Settings")]
         public bool autoStart = true;
@@ -134,6 +139,7 @@ namespace SurgiTwin.Simulation.Events
                 if (basket == null) basket = scope.GetComponent<BasketController>();
                 if (instrumentKit == null) instrumentKit = scope.GetComponent<InstrumentKit>();
                 if (fluidManager == null) fluidManager = scope.GetComponent<FluidSimulationManager>();
+                if (tissueSystem == null) tissueSystem = scope.GetComponent<TissueSystem>();
             }
             if (fragments == null) fragments = FragmentManager.Existing ?? FindFirstObjectByType<FragmentManager>();
         }
@@ -153,6 +159,7 @@ namespace SurgiTwin.Simulation.Events
             basket = b != null ? b : (s != null ? s.GetComponent<BasketController>() : null);
             instrumentKit = k != null ? k : (s != null ? s.GetComponent<InstrumentKit>() : null);
             fluidManager = fl != null ? fl : (s != null ? s.GetComponent<FluidSimulationManager>() : null);
+            tissueSystem = s != null ? s.GetComponent<TissueSystem>() : null;
             if (isActiveAndEnabled) Hook(true);
         }
 
@@ -237,6 +244,12 @@ namespace SurgiTwin.Simulation.Events
                 s.min_visibility = fluidManager.MinVisibility;
                 s.mean_flow_ml_min = fluidManager.MeanFlowMlMin;
             }
+            if (tissueSystem != null)
+            {
+                s.bleeding_events = tissueSystem.BleedingEventCount;
+                s.total_bleed_mm3 = Math.Round(tissueSystem.TotalBleedMm3, 3);
+                s.max_irritation = Mathf.Round(tissueSystem.MaxIrritation * 1000f) / 1000f;
+            }
             data.duration_s = Mathf.Max(data.duration_s, lastEventTimeS);
             return data;
         }
@@ -303,6 +316,11 @@ namespace SurgiTwin.Simulation.Events
             {
                 fluidManager.LocalTelemetryEmitted -= OnLocalTelemetry;
                 if (sub) fluidManager.LocalTelemetryEmitted += OnLocalTelemetry;
+            }
+            if (tissueSystem != null)
+            {
+                tissueSystem.LocalTelemetryEmitted -= OnLocalTelemetry;
+                if (sub) tissueSystem.LocalTelemetryEmitted += OnLocalTelemetry;
             }
         }
 

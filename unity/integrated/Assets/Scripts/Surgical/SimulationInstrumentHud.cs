@@ -3,6 +3,7 @@ using SurgiTwin.Simulation.Basket;
 using SurgiTwin.Simulation.Fragmentation;
 using SurgiTwin.Simulation.Instruments;
 using SurgiTwin.Simulation.Laser;
+using SurgiTwin.Simulation.Tissue;
 using TMPro;
 using UnityEngine;
 
@@ -70,7 +71,12 @@ namespace SurgiTwin.Surgical
             else if (basket != null && basket.HasOversizedHeld)
                 alert = $"  [LOCKED >{basket.maxExtractableSizeM * 1000f:F1}mm: press R]";
 
-            statusLineText.text = $"{scopePart}  |  {laserPart}\n{fragPart}  |  {basketPart}{kitPart}{alert}";
+            TissueSystem tissue = sc.GetComponent<TissueSystem>();
+            string tissuePart = tissue == null
+                ? ""
+                : $"\nBleed {tissue.TotalBleedMm3:F1} mm3 | Irritation {tissue.IrritationScore:F2} (simulated)";
+
+            statusLineText.text = $"{scopePart}  |  {laserPart}\n{fragPart}  |  {basketPart}{kitPart}{alert}{tissuePart}";
         }
     }
 }

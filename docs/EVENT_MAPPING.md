@@ -51,8 +51,10 @@ Events below are emitted locally by `InstrumentKit` and logged only to the local
 | `IrrigationSystem.IrrigationChanged` | `irrigation_change` | `irrigation` | `pump_on`, `pressure_cmh2o` |
 | `FluidSimulationManager.PressureWarningChanged` | `pressure_warning` | `fluid_model` | `pressure_mmhg`, `simulated` |
 | `FluidSimulationManager.TemperatureWarningChanged` | `temperature_warning` | `fluid_model` | `temp_rise_k`, `simulated` |
+| `TissueSystem.BleedStarted` | `bleeding_event` | `tissue_system` | `bleed_rate_mm3_s`, `total_bleed_mm3`, `irritation_score`, `simulated` |
+| `TissueSystem` (threshold) | `tissue_stress_warning` | `tissue_system` | `irritation_score`, `simulated` |
 
-Local fluid session summary metrics are written at session end to `fluid_metrics_<sessionId>.json` (`max_intrarenal_pressure_mmhg`, `time_above_pressure_threshold_s`, `max_fluid_temperature_rise_k`, `min_visibility`, `mean_flow_ml_min`).
+Local fluid & tissue session summary metrics are written at session end to `fluid_metrics_<sessionId>.json` (`max_intrarenal_pressure_mmhg`, `time_above_pressure_threshold_s`, `max_fluid_temperature_rise_k`, `min_visibility`, `mean_flow_ml_min`, `bleeding_events`, `total_bleed_mm3`, `max_irritation`).
 
 ## Phase 5–8 Archive, Overflow & Validation Additions
 

@@ -1353,9 +1353,16 @@ MonoBehaviour:
     gravityDirection: {x: 0, y: 0, z: -1}
     effectiveGravity: 4.9
     escapeDistanceM: 0.25
+    flowJetRadiusM: 0.006
+    flowJetAccelAtRefMps2: 0.35
+    flowDriftAccelAtRefMps2: 0.16
+    flowReferenceMlMin: 15
+    flowReferenceSizeM: 0.002
+    flowMaxAccelMps2: 1.5
   maxFragments: 150
   maxMeshRebuildsPerFrame: 4
   showHud: 0
+  fragmentsFollowFlow: 1
 --- !u!4 &332490146
 Transform:
   m_ObjectHideFlags: 0
@@ -4715,6 +4722,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1079583833}
+    - targetCorrespondingSourceObject: {fileID: 5763402353822608896, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1079583834}
   m_SourcePrefab: {fileID: 100100000, guid: 9550badfe4e816648a2a332ce9230044, type: 3}
 --- !u!1 &1079583819 stripped
 GameObject:
@@ -4823,6 +4833,10 @@ MonoBehaviour:
     stentDiameterM: 0.002
     stentCurlRadiusM: 0.0055
     stentMaxScopeDepthM: 0.01
+    sheathSlideDurationS: 1.5
+    stentGrowDurationS: 2
+    stentCurlDurationS: 0.6
+    stentCurlTurns: 1.5
     minPumpPressureCmH2O: 20
     maxPumpPressureCmH2O: 200
     defaultPumpPressureCmH2O: 60
@@ -4856,6 +4870,10 @@ MonoBehaviour:
     stentDiameterM: 0.002
     stentCurlRadiusM: 0.0055
     stentMaxScopeDepthM: 0.01
+    sheathSlideDurationS: 1.5
+    stentGrowDurationS: 2
+    stentCurlDurationS: 0.6
+    stentCurlTurns: 1.5
     minPumpPressureCmH2O: 20
     maxPumpPressureCmH2O: 200
     defaultPumpPressureCmH2O: 60
@@ -4863,6 +4881,7 @@ MonoBehaviour:
   toggleKey: 24
   inputEnabled: 1
   requireScopeWithdrawnForStent: 0
+  animate: 1
 --- !u!114 &1079583827
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4890,6 +4909,10 @@ MonoBehaviour:
     stentDiameterM: 0.002
     stentCurlRadiusM: 0.0055
     stentMaxScopeDepthM: 0.01
+    sheathSlideDurationS: 1.5
+    stentGrowDurationS: 2
+    stentCurlDurationS: 0.6
+    stentCurlTurns: 1.5
     minPumpPressureCmH2O: 20
     maxPumpPressureCmH2O: 200
     defaultPumpPressureCmH2O: 60
@@ -4897,6 +4920,7 @@ MonoBehaviour:
   toggleKey: 22
   inputEnabled: 1
   requireGuidewireForSheath: 0
+  animate: 1
 --- !u!114 &1079583828
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4922,6 +4946,10 @@ MonoBehaviour:
     stentDiameterM: 0.002
     stentCurlRadiusM: 0.0055
     stentMaxScopeDepthM: 0.01
+    sheathSlideDurationS: 1.5
+    stentGrowDurationS: 2
+    stentCurlDurationS: 0.6
+    stentCurlTurns: 1.5
     minPumpPressureCmH2O: 20
     maxPumpPressureCmH2O: 200
     defaultPumpPressureCmH2O: 60
@@ -4952,6 +4980,10 @@ MonoBehaviour:
     stentDiameterM: 0.002
     stentCurlRadiusM: 0.0055
     stentMaxScopeDepthM: 0.01
+    sheathSlideDurationS: 1.5
+    stentGrowDurationS: 2
+    stentCurlDurationS: 0.6
+    stentCurlTurns: 1.5
     minPumpPressureCmH2O: 20
     maxPumpPressureCmH2O: 200
     defaultPumpPressureCmH2O: 60
@@ -4996,6 +5028,9 @@ MonoBehaviour:
     laserAbsorbedFraction: 0.7
     minThermalFlowM3s: 0.00000005
     visibilityAttenuationK: 500
+    bleedVisibilityAttenuationK: 2500
+    ureterDistensionCompliancePerPa: 0.00006
+    ureterMaxDistensionFraction: 0.2
     pressureWarningThresholdMmHg: 30
     pressureWarningHysteresisMmHg: 3
     temperatureRiseWarningThresholdK: 6
@@ -5005,6 +5040,7 @@ MonoBehaviour:
   laser: {fileID: 1079583820}
   basket: {fileID: 1079583823}
   instrumentKit: {fileID: 1079583829}
+  tissueSystem: {fileID: 1079583834}
 --- !u!114 &1079583831
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5018,6 +5054,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Fragmentation.FragmentPusher
   pushingEnabled: 1
+  enforceRadiusContainment: 1
   maxPushPerStepM: 0.004
   tipProbeRadiusM: 0.0018
   capsuleMarginM: 0.0002
@@ -5039,6 +5076,7 @@ MonoBehaviour:
   basket: {fileID: 1079583823}
   instrumentKit: {fileID: 1079583829}
   fluidManager: {fileID: 1079583830}
+  tissueSystem: {fileID: 1079583834}
   autoStart: 1
   sampleIntervalS: 0.05
   saveKey: 102
@@ -5061,6 +5099,47 @@ MonoBehaviour:
   streamTint: {r: 0.75, g: 0.9, b: 1, a: 0.36}
   driftTint: {r: 0.86, g: 0.8, b: 0.65, a: 0.4}
   hazeTint: {r: 0.84, g: 0.77, b: 0.62, a: 1}
+  bleedHazeTint: {r: 0.78, g: 0.16, b: 0.15, a: 1}
+--- !u!114 &1079583834
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1079583819}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 793b03f2f31d80f48bc6306f8d08a28c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SurgiTwin.Simulation::SurgiTwin.Simulation.Tissue.TissueSystem
+  bleedingEnabled: 1
+  showBleedVisuals: 1
+  distensibleUreter: 1
+  settings:
+    randomSeed: 4242
+    contactBaseStress: 0.2
+    contactSpeedStressScale: 22
+    gentleContactSpeedMps: 0.015
+    stressDecayPerSec: 0.35
+    laserEnergyPerStress: 0.9
+    bleedStressThreshold: 1
+    bleedLaserThresholdJ: 1.2
+    warningIrritationThreshold: 0.9
+    warningMinIntervalS: 2
+    bleedBaseRateMm3PerSec: 2
+    bleedMaxRateMm3PerSec: 6
+    bleedSelfDecayPerSec: 0.35
+    bleedOutflowClearancePerMlMin: 0.03
+    bleedObscurantScale: 1
+    bleedCooldownS: 1.25
+    decalLifetimeS: 60
+    decalSizeM: 0.0045
+    maxBleedParticles: 96
+  scope: {fileID: 1079583821}
+  laser: {fileID: 1079583820}
+  fluid: {fileID: 1079583830}
+  bleedParticleMaterial: {fileID: 2100000, guid: ab732195ec6be6744abb3bad5cc2efc5, type: 2}
+  bleedDecalMaterial: {fileID: 2100000, guid: 26844a84c677a0c4db01dd6a43e33963, type: 2}
 --- !u!1 &1098021244
 GameObject:
   m_ObjectHideFlags: 0
